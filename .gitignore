@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 数据库文件（由 scripts/init_db.py 生成）
+data/*.db
+data/*.sqlite3
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
