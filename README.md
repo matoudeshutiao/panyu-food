@@ -1,0 +1,211 @@
+# 番禺食光 · 美食模块（FOOD）
+
+暨南大学番禺校区校园美食推荐系统 —— **美食模块**核心代码。
+
+本项目是软件工程课程设计（实验6）的编码实践，基于实验4、实验5的设计，
+实现了美食模块的分层代码、RESTful 接口与单元测试。
+
+## 功能特性
+
+- 美食分页列表：支持分类、健康标签、关键词、价格区间筛选与排序
+- 美食详情：含分类、标签、营业时间、位置与评分统计
+- 分类 / 标签字典接口
+- 评分平均分通过评分模块接口获取（演示模块间接口调用）
+- 单元测试覆盖核心业务逻辑，不依赖 Flask 与真实数据库
+
+## 目录结构
+
+```
+panyu-food/
+├── app/
+│   ├── __init__.py            # 应用工厂：初始化数据库、注册蓝图
+│   ├── config.py              # 全局配置（SQLite 路径等）
+│   ├── extensions.py          # 数据库引擎与会话管理
+│   ├── models/                # 实体层：Food、Category、Tag、Rating
+│   ├── repositories/          # 数据访问层：封装 SQL 查询
+│   ├── services/              # 业务逻辑层：参数校验、数据组装
+│   └── api/                   # 接口层：RESTful 路由
+├── scripts/
+│   └── init_db.py             # 建表并写入演示数据
+├── tests/
+│   └── test_food_service.py   # 美食模块单元测试
+├── run.py                     # 开发环境启动入口
+├── requirements.txt
+└── README.md
+```
+
+## 环境要求
+
+- Python 3.10 及以上
+- Flask 3.x
+- SQLAlchemy 2.x
+- SQLite（Python 内置 `sqlite3` 即可，无需额外安装服务）
+
+## 快速开始
+
+### 1. 安装依赖
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. 初始化数据库
+
+```bash
+python scripts/init_db.py
+```
+
+执行后会在 `data/` 目录下生成 `panyu_food.db`，并写入 12 条演示美食数据。
+
+### 3. 启动服务
+
+```bash
+python run.py
+```
+
+浏览器访问 <http://127.0.0.1:5000/api/foods> 即可看到美食列表。
+
+### 4. 运行测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## API 说明
+
+统一响应格式：
+
+```json
+{ "code": 0, "message": "ok", "data": ... }
+```
+
+`code = 0` 表示成功，非 0 为错误码。
+
+### GET /api/foods
+
+美食列表（分页 + 多条件筛选）。
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| page | int | 否 | 页码，默认 1 |
+| size | int | 否 | 每页数量，默认 10，最大 50 |
+| category | int | 否 | 分类 ID |
+| tag | string | 否 | 健康标签名称，如 `清淡` |
+| keyword | string | 否 | 名称关键词 |
+| price_min | float | 否 | 价格下限 |
+| price_max | float | 否 | 价格上限 |
+| sort | string | 否 | `price_asc` / `distance_asc` |
+
+请求示例：
+
+```
+GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
+```
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "page": 1,
+    "size": 5,
+    "total": 2,
+    "list": [
+      {
+        "food_id": 3,
+        "name": "兰州拉面",
+        "category_id": 1,
+        "price_min": 15.0,
+        "price_max": 22.0,
+        "distance": 300.0,
+        "tags": ["清淡", "高蛋白"],
+        "avg_rating": 4.3
+      }
+    ]
+  }
+}
+```
+
+### GET /api/foods/{food_id}
+
+美食详情。不存在或已下架时返回 `404` 与 `code=4004`。
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "food_id": 1,
+    "name": "潮汕牛肉粿条",
+    "category": "面食",
+    "price_min": 15.0,
+    "price_max": 25.0,
+    "taste": "清淡",
+    "business_hours": "10:00-21:00",
+    "location": "三餐食堂 2 楼",
+    "distance": 350.0,
+    "tags": ["清淡", "高蛋白"],
+    "avg_rating": 4.8,
+    "rating_count": 4,
+    "description": "潮汕牛肉粿条，位于三餐食堂 2 楼，人均 15-25 元。"
+  }
+}
+```
+
+### GET /api/categories
+
+返回全部美食分类。
+
+### GET /api/tags
+
+返回全部健康标签。
+
+## 分层设计说明
+
+```
+API 层（food_api.py）
+    ↓ 调用
+Service 层（food_service.py）—— 参数校验、组装返回数据
+    ↓ 调用
+Repository 层（food_repository.py / rating_repository.py）—— 构造查询
+    ↓
+SQLAlchemy ORM → SQLite
+```
+
+设计要点：
+
+1. **依赖注入**：`FoodService` 在构造时接收仓库实例，测试时可替换为内存数据库。
+2. **模块间接口调用**：美食模块通过 `RatingRepository` 获取平均分，不直接查询评分表。
+3. **单一职责**：接口层只做参数解析，服务层只做业务规则，仓库层只做数据访问。
+
+## 编码规范
+
+- 遵循 PEP 8：4 空格缩进、行宽不超过 100 字符、模块与函数之间空两行
+- 命名规范：类名用大驼峰（`FoodService`），函数与变量用小写下划线（`find_by_conditions`）
+- 注释规范：每个模块、类、公开方法均写文档字符串；关键业务规则加中文行内注释
+- 错误处理：对外统一返回 `code/message/data` 结构，异常不直接暴露给前端
+
+## 提交规范
+
+提交信息采用 `类型(范围): 描述` 格式：
+
+| 类型 | 含义 |
+|------|------|
+| feat | 新功能 |
+| fix | 缺陷修复 |
+| docs | 文档变更 |
+| test | 测试相关 |
+| refactor | 重构 |
+| chore | 构建、依赖等杂项 |
+
+示例：`feat(food): 实现美食列表分页与多条件筛选`
+
+## 后续计划
+
+- 接入用户模块的 JWT 鉴权
+- 补充管理端美食增删改接口
+- 实现推荐模块，与本模块通过服务接口协作
