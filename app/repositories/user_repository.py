@@ -1,0 +1,20 @@
+# -*- coding: utf-8 -*-
+"""用户数据访问层。"""
+from app.models import User
+from app.repositories.base_repository import BaseRepository
+
+
+class UserRepository(BaseRepository):
+    """用户查询。"""
+
+    def find_by_id(self, user_id):
+        """按主键查询用户。"""
+        return self.session.get(User, user_id)
+
+    def find_by_username(self, username):
+        """按用户名查询用户。"""
+        return self.session.query(User).filter(User.username == username).first()
+
+    def find_by_email(self, email):
+        """按邮箱查询用户。"""
+        return self.session.query(User).filter(User.email == email).first()

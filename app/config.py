@@ -14,3 +14,7 @@ class Config:
         "sqlite:///" + os.path.join(DATA_DIR, "panyu_food.db").replace("\\", "/")
     )
     SQLALCHEMY_ECHO = False
+
+    # 登录令牌配置（生产环境请通过环境变量覆盖）
+    SECRET_KEY = os.environ.get("PANYU_SECRET_KEY", "panyu-food-dev-secret-change-me")
+    JWT_EXPIRES_HOURS = 24
