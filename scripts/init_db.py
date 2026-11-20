@@ -18,18 +18,21 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy.orm import sessionmaker  # noqa: E402
+from werkzeug.security import generate_password_hash  # noqa: E402
 
 from app.config import Config, DATA_DIR  # noqa: E402
 from app.extensions import init_engine  # noqa: E402
-from app.models import Base, Category, Food, Rating, Tag  # noqa: E402
+from app.models import Base, Category, Food, Rating, Tag, User  # noqa: E402
 
 SEED_FOODS = os.path.join(DATA_DIR, "seed_foods.csv")
 SEED_TAGS = os.path.join(DATA_DIR, "seed_tags.csv")
 SEED_RATINGS = os.path.join(DATA_DIR, "seed_ratings.csv")
+SEED_USERS = os.path.join(DATA_DIR, "seed_users.csv")
 
 FOOD_COLUMNS = ["名称", "分类", "最低价", "最高价", "口味", "营业时间", "位置", "距离", "标签", "描述"]
 TAG_COLUMNS = ["名称", "类型"]
 RATING_COLUMNS = ["美食名称", "用户序号", "分数"]
+USER_COLUMNS = ["用户名", "密码", "邮箱", "角色"]
 
 
 def _read_csv(path, required_columns):
@@ -71,6 +74,7 @@ def init_database():
     tag_rows = _read_csv(SEED_TAGS, TAG_COLUMNS)
     food_rows = _read_csv(SEED_FOODS, FOOD_COLUMNS)
     rating_rows = _read_csv(SEED_RATINGS, RATING_COLUMNS)
+    user_rows = _read_csv(SEED_USERS, USER_COLUMNS)
 
     if not food_rows:
         raise ValueError("seed_foods.csv 是空的，至少需要一条菜品")
@@ -98,6 +102,23 @@ def init_database():
     Session = sessionmaker(bind=engine)
     session = Session()
     try:
+        for row in user_rows:
+            username = row["用户名"]
+            password = row["密码"]
+            if not username or not password:
+                raise ValueError("seed_users.csv 中用户名和密码不能为空")
+            role = _parse_int(row["角色"], username, "角色") if row["角色"] else 0
+            session.add(
+                User(
+                    username=username,
+                    password=generate_password_hash(password),
+                    email=row["邮箱"] or None,
+                    role=role,
+                    created_at=datetime.now(),
+                )
+            )
+        session.flush()
+
         category_map = {}
         for name in category_names:
             category = Category(name=name)
@@ -160,8 +181,9 @@ def init_database():
         session.commit()
         print(f"数据库初始化完成：{Config.SQLALCHEMY_DATABASE_URI}")
         print(
-            f"分类 {len(category_names)} 个，标签 {len(tag_types)} 个，"
-            f"美食 {len(food_rows)} 条，评分 {len(rating_rows)} 条"
+            f"用户 {len(user_rows)} 个，分类 {len(category_names)} 个，"
+            f"标签 {len(tag_types)} 个，美食 {len(food_rows)} 条，"
+            f"评分 {len(rating_rows)} 条"
         )
         print(f"数据来源：{SEED_FOODS}")
     except Exception:

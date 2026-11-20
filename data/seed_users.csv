@@ -1,0 +1,6 @@
+﻿用户名,密码,邮箱,角色
+student,123456,student@example.com,0
+admin,123456,admin@example.com,1
+alice,123456,alice@example.com,0
+bob,123456,bob@example.com,0
+carol,123456,carol@example.com,0
