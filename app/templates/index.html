@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}美食列表 · 番禺食光{% endblock %}
+
+{% block content %}
+<form class="filters" method="get" action="{{ url_for('web.index') }}">
+  <input class="search" type="text" name="keyword" value="{{ filters.keyword or '' }}"
+         placeholder="搜索美食名称">
+  <select name="category">
+    <option value="">全部分类</option>
+    {% for c in categories %}
+    <option value="{{ c.category_id }}" {% if filters.category == c.category_id %}selected{% endif %}>
+      {{ c.name }}
+    </option>
+    {% endfor %}
+  </select>
+  <input type="number" name="price_min" value="{{ filters.price_min or '' }}"
+         placeholder="最低价" min="0" step="1">
+  <input type="number" name="price_max" value="{{ filters.price_max or '' }}"
+         placeholder="最高价" min="0" step="1">
+  <select name="sort">
+    <option value="">默认排序</option>
+    <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+    <option value="distance_asc" {% if filters.sort == 'distance_asc' %}selected{% endif %}>距离最近</option>
+  </select>
+  <button type="submit">筛选</button>
+  <a class="reset" href="{{ url_for('web.index') }}">重置</a>
+</form>
+
+<div class="tag-row">
+  <span class="tag-label">标签</span>
+  <a class="tag {% if not filters.tag %}active{% endif %}"
+     href="{{ url_for('web.index') }}{% if preserved_without_tag %}?{{ preserved_without_tag }}{% endif %}">全部</a>
+  {% for t in tags %}
+  <a class="tag {% if filters.tag == t.name %}active{% endif %}"
+     href="{{ url_for('web.index') }}?tag={{ t.name|urlencode }}{% if preserved_without_tag %}&{{ preserved_without_tag }}{% endif %}">{{ t.name }}</a>
+  {% endfor %}
+</div>
+
+<p class="result-count">共 {{ result.total }} 条美食</p>
+
+{% if result.list %}
+<div class="grid">
+  {% for f in result.list %}
+  <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
+    <div class="card-head">
+      <h3>{{ f.name }}</h3>
+      {% if f.avg_rating %}
+      <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
+      {% else %}
+      <span class="rating empty">暂无评分</span>
+      {% endif %}
+    </div>
+    <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
+    <div class="card-tags">
+      {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+    </div>
+    {% if f.distance is not none %}
+    <p class="distance">{{ '%.0f'|format(f.distance) }} 米</p>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">没有找到符合条件的美食，试试放宽筛选条件。</p>
+{% endif %}
+
+{% if total_pages > 1 %}
+<nav class="pagination">
+  {% if page > 1 %}
+  <a href="{{ url_for('web.index') }}?page={{ page - 1 }}{% if preserved_all %}&{{ preserved_all }}{% endif %}">上一页</a>
+  {% else %}
+  <span class="disabled">上一页</span>
+  {% endif %}
+  <span class="page-info">第 {{ page }} / {{ total_pages }} 页</span>
+  {% if page < total_pages %}
+  <a href="{{ url_for('web.index') }}?page={{ page + 1 }}{% if preserved_all %}&{{ preserved_all }}{% endif %}">下一页</a>
+  {% else %}
+  <span class="disabled">下一页</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
