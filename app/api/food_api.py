@@ -2,7 +2,7 @@
 """美食模块 RESTful 接口。"""
 from flask import Blueprint, jsonify, request
 
-from app.extensions import db_session
+from app import extensions
 from app.repositories.food_repository import FoodRepository
 from app.repositories.rating_repository import RatingRepository
 from app.services.food_service import FoodService
@@ -12,7 +12,7 @@ food_bp = Blueprint("food", __name__, url_prefix="/api")
 
 def _build_service():
     """按请求创建服务实例（统一放在这里，便于后续接入依赖注入）。"""
-    session = db_session()
+    session = extensions.db_session()
     return FoodService(FoodRepository(session), RatingRepository(session))
 
 

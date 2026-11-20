@@ -26,10 +26,12 @@ def create_app(config_object=Config):
     )
     Base.metadata.create_all(engine)
 
+    from app.api.auth_api import auth_bp
     from app.api.food_api import food_bp
     from app.web.views import web_bp
 
     app.register_blueprint(food_bp)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(web_bp)
 
     return app
