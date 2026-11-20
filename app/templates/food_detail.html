@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ food.name }} · 番禺食光{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('web.index') }}">← 返回列表</a>
+
+<article class="detail">
+  <h1>{{ food.name }}</h1>
+
+  <div class="detail-meta">
+    <span class="price">¥{{ '%.0f'|format(food.price_min) }} - ¥{{ '%.0f'|format(food.price_max) }}</span>
+    {% if food.avg_rating %}
+    <span class="rating">★ {{ '%.1f'|format(food.avg_rating) }}（{{ food.rating_count }} 人评价）</span>
+    {% else %}
+    <span class="rating empty">暂无评分</span>
+    {% endif %}
+  </div>
+
+  <div class="card-tags">
+    {% for t in food.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+  </div>
+
+  <dl class="facts">
+    <div><dt>分类</dt><dd>{{ food.category or '—' }}</dd></div>
+    <div><dt>口味</dt><dd>{{ food.taste or '—' }}</dd></div>
+    <div><dt>营业时间</dt><dd>{{ food.business_hours or '—' }}</dd></div>
+    <div><dt>位置</dt><dd>{{ food.location or '—' }}</dd></div>
+    <div><dt>距离</dt><dd>
+      {% if food.distance is not none %}{{ '%.0f'|format(food.distance) }} 米{% else %}—{% endif %}
+    </dd></div>
+  </dl>
+
+  <section class="desc">
+    <h2>简介</h2>
+    <p>{{ food.description or '暂无简介' }}</p>
+  </section>
+</article>
+{% endblock %}
