@@ -1,16 +1,17 @@
-# 番禺食光 · 美食模块（FOOD）
+# 番禺食光 · 校园美食推荐系统
 
-暨南大学番禺校区校园美食推荐系统 —— **美食模块**核心代码。
+暨南大学番禺校区校园美食推荐系统。
 
-本项目是软件工程课程设计（实验6）的编码实践，基于实验4、实验5的设计，
-实现了美食模块的分层代码、RESTful 接口与单元测试。
+本项目是软件工程课程设计的编码实践，基于实验4、实验5的设计，
+目前已实现**美食模块**与**用户模块**的分层代码、RESTful 接口、网页界面与单元测试。
 
 ## 功能特性
 
 - 美食分页列表：支持分类、健康标签、关键词、价格区间筛选与排序
 - 美食详情：含分类、标签、营业时间、位置与评分统计
 - 分类 / 标签字典接口
-- 网页界面：美食列表（筛选、分页）与详情页
+- 用户注册、登录与 JWT 鉴权（密码哈希存储）
+- 网页界面：美食列表（筛选、分页）、详情页、登录与注册页
 - 评分平均分通过评分模块接口获取（演示模块间接口调用）
 - 单元测试覆盖核心业务逻辑与页面路由，不依赖真实数据库
 - 演示数据以 CSV 维护，可直接用 Excel 编辑
@@ -23,10 +24,10 @@ panyu-food/
 │   ├── __init__.py            # 应用工厂：初始化数据库、注册蓝图
 │   ├── config.py              # 全局配置（SQLite 路径等）
 │   ├── extensions.py          # 数据库引擎与会话管理
-│   ├── models/                # 实体层：Food、Category、Tag、Rating
+│   ├── models/                # 实体层：User、Food、Category、Tag、Rating
 │   ├── repositories/          # 数据访问层：封装 SQL 查询
-│   ├── services/              # 业务逻辑层：参数校验、数据组装
-│   ├── api/                   # 接口层：RESTful 路由
+│   ├── services/              # 业务逻辑层：美食、用户、令牌
+│   ├── api/                   # 接口层：美食接口、认证接口
 │   ├── web/                   # 表现层：页面路由
 │   ├── templates/             # 页面模板（Jinja2）
 │   └── static/                # 样式等静态资源
@@ -34,11 +35,14 @@ panyu-food/
 │   ├── seed_foods.csv         # 菜品数据（可用 Excel 编辑）
 │   ├── seed_tags.csv          # 健康标签
 │   ├── seed_ratings.csv       # 演示评分
+│   ├── seed_users.csv         # 演示用户
 │   └── panyu_food.db          # 运行后生成，不提交
 ├── scripts/
 │   └── init_db.py             # 建表并导入 CSV 数据
 ├── tests/
-│   ├── test_food_service.py   # 业务逻辑单元测试
+│   ├── test_food_service.py   # 美食业务逻辑测试
+│   ├── test_user_service.py   # 用户业务逻辑测试
+│   ├── test_auth_api.py       # 认证接口测试
 │   └── test_web_views.py      # 页面路由测试
 ├── run.py                     # 开发环境启动入口
 ├── requirements.txt
@@ -73,6 +77,9 @@ python scripts/init_db.py
 | `seed_foods.csv` | 菜品（名称、分类、价格、口味、营业时间、位置、距离、标签、描述） |
 | `seed_tags.csv` | 健康标签及其类型 |
 | `seed_ratings.csv` | 演示评分 |
+| `seed_users.csv` | 演示用户（密码会自动哈希后入库） |
+
+演示账号：`student / 123456`（学生）、`admin / 123456`（管理员）。
 
 > 修改菜品只需编辑 CSV 后重新执行 `python scripts/init_db.py`，无需改代码。
 > 标签列用分号分隔多个标签，例如 `清淡;高蛋白`。
@@ -99,6 +106,8 @@ python -m unittest discover -s tests -v
 |------|------|------|
 | `/` | 美食列表 | 卡片展示、关键词搜索、分类/标签/价格筛选、排序、分页 |
 | `/foods/<id>` | 美食详情 | 价格、评分、标签、营业时间、位置、简介 |
+| `/login` | 登录 | 登录成功后导航栏显示用户名 |
+| `/register` | 注册 | 用户名至少 3 字符，密码至少 6 字符 |
 
 页面由 Jinja2 服务端渲染，直接调用 `FoodService`，与接口层共用同一套业务逻辑。
 样式位于 `app/static/css/style.css`，页面模板位于 `app/templates/`。
@@ -112,6 +121,16 @@ python -m unittest discover -s tests -v
 ```
 
 `code = 0` 表示成功，非 0 为错误码。
+
+### 用户认证
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/auth/register` | POST | 注册：`{username, password, email?}`，成功返回 201 |
+| `/api/auth/login` | POST | 登录：`{username, password}`，返回 `{token, user}` |
+| `/api/user/profile` | GET | 需要请求头 `Authorization: Bearer <token>` |
+
+错误码：1001 参数不合法、1002 用户名/邮箱已存在、1003 账号或密码错误、1004 未登录或令牌无效。
 
 ### GET /api/foods
 
@@ -238,6 +257,6 @@ SQLAlchemy ORM → SQLite
 
 ## 后续计划
 
-- 接入用户模块的 JWT 鉴权
-- 补充管理端美食增删改接口
-- 实现推荐模块，与本模块通过服务接口协作
+- 接入推荐模块（一键推荐「今天吃什么」）
+- 补充评分评论提交、收藏等依赖登录的功能
+- 增加管理端美食增删改接口
