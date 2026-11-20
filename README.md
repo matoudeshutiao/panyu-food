@@ -10,8 +10,10 @@
 - 美食分页列表：支持分类、健康标签、关键词、价格区间筛选与排序
 - 美食详情：含分类、标签、营业时间、位置与评分统计
 - 分类 / 标签字典接口
+- 网页界面：美食列表（筛选、分页）与详情页
 - 评分平均分通过评分模块接口获取（演示模块间接口调用）
-- 单元测试覆盖核心业务逻辑，不依赖 Flask 与真实数据库
+- 单元测试覆盖核心业务逻辑与页面路由，不依赖真实数据库
+- 演示数据以 CSV 维护，可直接用 Excel 编辑
 
 ## 目录结构
 
@@ -24,11 +26,20 @@ panyu-food/
 │   ├── models/                # 实体层：Food、Category、Tag、Rating
 │   ├── repositories/          # 数据访问层：封装 SQL 查询
 │   ├── services/              # 业务逻辑层：参数校验、数据组装
-│   └── api/                   # 接口层：RESTful 路由
+│   ├── api/                   # 接口层：RESTful 路由
+│   ├── web/                   # 表现层：页面路由
+│   ├── templates/             # 页面模板（Jinja2）
+│   └── static/                # 样式等静态资源
+├── data/
+│   ├── seed_foods.csv         # 菜品数据（可用 Excel 编辑）
+│   ├── seed_tags.csv          # 健康标签
+│   ├── seed_ratings.csv       # 演示评分
+│   └── panyu_food.db          # 运行后生成，不提交
 ├── scripts/
-│   └── init_db.py             # 建表并写入演示数据
+│   └── init_db.py             # 建表并导入 CSV 数据
 ├── tests/
-│   └── test_food_service.py   # 美食模块单元测试
+│   ├── test_food_service.py   # 业务逻辑单元测试
+│   └── test_web_views.py      # 页面路由测试
 ├── run.py                     # 开发环境启动入口
 ├── requirements.txt
 └── README.md
@@ -55,7 +66,16 @@ pip install -r requirements.txt
 python scripts/init_db.py
 ```
 
-执行后会在 `data/` 目录下生成 `panyu_food.db`，并写入 12 条演示美食数据。
+执行后会在 `data/` 目录下生成 `panyu_food.db`，并导入 `data/` 下的三个 CSV：
+
+| 文件 | 内容 |
+|------|------|
+| `seed_foods.csv` | 菜品（名称、分类、价格、口味、营业时间、位置、距离、标签、描述） |
+| `seed_tags.csv` | 健康标签及其类型 |
+| `seed_ratings.csv` | 演示评分 |
+
+> 修改菜品只需编辑 CSV 后重新执行 `python scripts/init_db.py`，无需改代码。
+> 标签列用分号分隔多个标签，例如 `清淡;高蛋白`。
 
 ### 3. 启动服务
 
@@ -63,13 +83,25 @@ python scripts/init_db.py
 python run.py
 ```
 
-浏览器访问 <http://127.0.0.1:5000/api/foods> 即可看到美食列表。
+- 网页：<http://127.0.0.1:5000/>
+- 美食详情：<http://127.0.0.1:5000/foods/1>
+- 接口：<http://127.0.0.1:5000/api/foods>
 
 ### 4. 运行测试
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## 页面说明
+
+| 路径 | 页面 | 功能 |
+|------|------|------|
+| `/` | 美食列表 | 卡片展示、关键词搜索、分类/标签/价格筛选、排序、分页 |
+| `/foods/<id>` | 美食详情 | 价格、评分、标签、营业时间、位置、简介 |
+
+页面由 Jinja2 服务端渲染，直接调用 `FoodService`，与接口层共用同一套业务逻辑。
+样式位于 `app/static/css/style.css`，页面模板位于 `app/templates/`。
 
 ## API 说明
 
