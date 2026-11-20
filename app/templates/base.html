@@ -9,8 +9,19 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="{{ url_for('web.index') }}">番禺食光</a>
-      <span class="subtitle">暨大番禺校区 · 校园美食推荐</span>
+      <div class="brand-block">
+        <a class="brand" href="{{ url_for('web.index') }}">番禺食光</a>
+        <span class="subtitle">暨大番禺校区 · 校园美食推荐</span>
+      </div>
+      <nav class="user-nav">
+        {% if current_user %}
+        <span class="welcome">你好，{{ current_user.username }}</span>
+        <a href="{{ url_for('web.logout') }}">退出</a>
+        {% else %}
+        <a href="{{ url_for('web.login_page') }}">登录</a>
+        <a class="primary" href="{{ url_for('web.register_page') }}">注册</a>
+        {% endif %}
+      </nav>
     </div>
   </header>
 

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}登录 · 番禺食光{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h1>登录</h1>
+
+  {% if error %}
+  <p class="error-msg">{{ error }}</p>
+  {% endif %}
+
+  <form class="auth-form" method="post" action="{{ url_for('web.login_submit') }}">
+    <label>用户名
+      <input type="text" name="username" value="{{ username }}" required autofocus>
+    </label>
+    <label>密码
+      <input type="password" name="password" required>
+    </label>
+    <button type="submit">登录</button>
+  </form>
+
+  <p class="auth-tip">还没有账号？<a href="{{ url_for('web.register_page') }}">去注册</a></p>
+</div>
+{% endblock %}

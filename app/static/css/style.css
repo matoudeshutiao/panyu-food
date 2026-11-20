@@ -42,9 +42,123 @@ a {
 
 .header-inner {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
   padding: 18px 0;
+}
+
+.brand-block {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.user-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.user-nav a {
+  color: var(--muted);
+}
+
+.user-nav a:hover {
+  color: var(--accent);
+}
+
+.user-nav a.primary {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.user-nav a.primary:hover {
+  background: #b93d0c;
+  color: #fff;
+}
+
+.user-nav .welcome {
+  color: var(--text);
+}
+
+/* 登录 / 注册 */
+.auth-card {
+  max-width: 420px;
+  margin: 40px auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: var(--shadow);
+}
+
+.auth-card h1 {
+  margin: 0 0 18px;
+  font-size: 24px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.auth-form input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+}
+
+.auth-form input:focus {
+  border-color: var(--accent);
+}
+
+.auth-form button {
+  height: 42px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.auth-form button:hover {
+  background: #b93d0c;
+}
+
+.error-msg {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.auth-tip {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-tip a {
+  color: var(--accent);
 }
 
 .brand {

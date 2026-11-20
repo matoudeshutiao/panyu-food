@@ -5,22 +5,41 @@
 """
 from urllib.parse import urlencode
 
-from flask import Blueprint, abort, render_template, request
+from flask import (
+    Blueprint,
+    abort,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
-from app.extensions import db_session
+from app import extensions
+from app.config import Config
 from app.repositories.food_repository import FoodRepository
 from app.repositories.rating_repository import RatingRepository
+from app.repositories.user_repository import UserRepository
 from app.services.food_service import FoodService
+from app.services.token_service import decode_token
+from app.services.user_service import UserError, UserService
 
 web_bp = Blueprint("web", __name__)
 
 PAGE_SIZE = 12
+COOKIE_NAME = "token"
 
 
-def _build_service():
-    """按请求创建服务实例。"""
-    session = db_session()
+def _build_food_service():
+    """按请求创建美食服务。"""
+    session = extensions.db_session()
     return FoodService(FoodRepository(session), RatingRepository(session))
+
+
+def _build_user_service():
+    """按请求创建用户服务。"""
+    session = extensions.db_session()
+    return UserService(UserRepository(session))
 
 
 def _positive_int(name):
@@ -32,6 +51,19 @@ def _positive_int(name):
 def _query_string(params):
     """把非空参数拼成查询串，用于模板中保留筛选条件。"""
     return urlencode({k: v for k, v in params.items() if v not in (None, "")})
+
+
+@web_bp.app_context_processor
+def inject_current_user():
+    """把当前登录用户注入所有模板。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    user = None
+    if payload:
+        try:
+            user = _build_user_service().get_profile(payload["user_id"])
+        except UserError:
+            user = None
+    return {"current_user": user}
 
 
 @web_bp.get("/")
@@ -47,7 +79,7 @@ def index():
         "sort": request.args.get("sort") or None,
     }
 
-    service = _build_service()
+    service = _build_food_service()
     result = service.list_foods(
         page=page,
         size=PAGE_SIZE,
@@ -78,10 +110,86 @@ def index():
 @web_bp.get("/foods/<int:food_id>")
 def food_detail(food_id):
     """美食详情页。"""
-    detail = _build_service().get_detail(food_id)
+    detail = _build_food_service().get_detail(food_id)
     if detail is None:
         abort(404)
     return render_template("food_detail.html", food=detail)
+
+
+@web_bp.get("/login")
+def login_page():
+    """登录页面。"""
+    return render_template("login.html", error=None, username="")
+
+
+@web_bp.post("/login")
+def login_submit():
+    """处理登录表单，成功后写入鉴权 Cookie。"""
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    try:
+        data = _build_user_service().login(username, password)
+    except UserError as error:
+        return render_template("login.html", error=error.message, username=username), 400
+
+    target = request.form.get("next", "")
+    if not target.startswith("/") or target.startswith("//"):
+        target = url_for("web.index")
+
+    response = make_response(redirect(target))
+    response.set_cookie(
+        COOKIE_NAME,
+        data["token"],
+        httponly=True,
+        samesite="Lax",
+        max_age=Config.JWT_EXPIRES_HOURS * 3600,
+    )
+    return response
+
+
+@web_bp.get("/register")
+def register_page():
+    """注册页面。"""
+    return render_template("register.html", error=None, username="", email="")
+
+
+@web_bp.post("/register")
+def register_submit():
+    """处理注册表单。"""
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    confirm = request.form.get("confirm", "")
+    email = request.form.get("email", "").strip()
+
+    if password != confirm:
+        return (
+            render_template(
+                "register.html",
+                error="两次输入的密码不一致",
+                username=username,
+                email=email,
+            ),
+            400,
+        )
+
+    try:
+        _build_user_service().register(username, password, email)
+    except UserError as error:
+        return (
+            render_template(
+                "register.html", error=error.message, username=username, email=email
+            ),
+            400,
+        )
+    return redirect(url_for("web.login_page"))
+
+
+@web_bp.get("/logout")
+def logout():
+    """退出登录，清除令牌。"""
+    response = make_response(redirect(url_for("web.index")))
+    response.delete_cookie(COOKIE_NAME)
+    return response
 
 
 @web_bp.app_errorhandler(404)
