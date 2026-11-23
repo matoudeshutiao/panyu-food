@@ -3,7 +3,8 @@
 暨南大学番禺校区校园美食推荐系统。
 
 本项目是软件工程课程设计的编码实践，基于实验4、实验5的设计，
-目前已实现**美食模块**与**用户模块**的分层代码、RESTful 接口、网页界面与单元测试。
+目前已实现美食、用户、推荐、评分评论、收藏与管理后台六个模块的分层代码、
+RESTful 接口、网页界面与单元测试。
 
 ## 功能特性
 
@@ -11,7 +12,11 @@
 - 美食详情：含分类、标签、营业时间、位置与评分统计
 - 分类 / 标签字典接口
 - 用户注册、登录与 JWT 鉴权（密码哈希存储）
-- 网页界面：美食列表（筛选、分页）、详情页、登录与注册页
+- 一键推荐「今天吃什么」：按当前标签随机推荐一条上架美食，附推荐理由
+- 评分与评论：登录后可评 1-5 星（重复提交即修改）、发表与删除评论
+- 收藏：收藏 / 取消收藏，以及「我的收藏」页面
+- 管理后台：数据统计、美食上下架、评论隐藏 / 恢复 / 删除
+- 网页界面：列表、详情、登录注册、我的收藏、管理后台
 - 评分平均分通过评分模块接口获取（演示模块间接口调用）
 - 单元测试覆盖核心业务逻辑与页面路由，不依赖真实数据库
 - 演示数据以 CSV 维护，可直接用 Excel 编辑
@@ -24,26 +29,31 @@ panyu-food/
 │   ├── __init__.py            # 应用工厂：初始化数据库、注册蓝图
 │   ├── config.py              # 全局配置（SQLite 路径等）
 │   ├── extensions.py          # 数据库引擎与会话管理
-│   ├── models/                # 实体层：User、Food、Category、Tag、Rating
+│   ├── models/                # 实体层：User、Food、Category、Tag、Rating、Comment、Favorite
 │   ├── repositories/          # 数据访问层：封装 SQL 查询
-│   ├── services/              # 业务逻辑层：美食、用户、令牌
-│   ├── api/                   # 接口层：美食接口、认证接口
+│   ├── services/              # 业务逻辑层：美食、用户、推荐、评分评论、收藏、管理
+│   ├── api/                   # 接口层：美食、认证、推荐、评论、收藏
 │   ├── web/                   # 表现层：页面路由
 │   ├── templates/             # 页面模板（Jinja2）
-│   └── static/                # 样式等静态资源
+│   └── static/                # 样式与脚本
 ├── data/
 │   ├── seed_foods.csv         # 菜品数据（可用 Excel 编辑）
 │   ├── seed_tags.csv          # 健康标签
 │   ├── seed_ratings.csv       # 演示评分
+│   ├── seed_comments.csv      # 演示评论
 │   ├── seed_users.csv         # 演示用户
 │   └── panyu_food.db          # 运行后生成，不提交
 ├── scripts/
 │   └── init_db.py             # 建表并导入 CSV 数据
 ├── tests/
-│   ├── test_food_service.py   # 美食业务逻辑测试
-│   ├── test_user_service.py   # 用户业务逻辑测试
-│   ├── test_auth_api.py       # 认证接口测试
-│   └── test_web_views.py      # 页面路由测试
+│   ├── test_food_service.py   # 美食业务逻辑
+│   ├── test_user_service.py   # 用户业务逻辑
+│   ├── test_auth_api.py       # 认证接口
+│   ├── test_recommend_service.py / test_recommend_api.py  # 推荐模块
+│   ├── test_comment_service.py / test_comment_api.py      # 评分评论
+│   ├── test_favorite_service.py / test_favorite_api.py    # 收藏
+│   ├── test_admin_service.py / test_admin_views.py        # 管理后台
+│   └── test_web_views.py      # 页面路由
 ├── run.py                     # 开发环境启动入口
 ├── requirements.txt
 └── README.md
@@ -70,18 +80,20 @@ pip install -r requirements.txt
 python scripts/init_db.py
 ```
 
-执行后会在 `data/` 目录下生成 `panyu_food.db`，并导入 `data/` 下的三个 CSV：
+执行后会在 `data/` 目录下生成 `panyu_food.db`，并导入 `data/` 下的五个 CSV：
 
 | 文件 | 内容 |
 |------|------|
 | `seed_foods.csv` | 菜品（名称、分类、价格、口味、营业时间、位置、距离、标签、描述） |
 | `seed_tags.csv` | 健康标签及其类型 |
 | `seed_ratings.csv` | 演示评分 |
+| `seed_comments.csv` | 演示评论 |
 | `seed_users.csv` | 演示用户（密码会自动哈希后入库） |
 
 演示账号：`student / 123456`（学生）、`admin / 123456`（管理员）。
 
-> 修改菜品只需编辑 CSV 后重新执行 `python scripts/init_db.py`，无需改代码。
+> ⚠️ `init_db.py` 会**先删除所有表再重建**，页面上注册的账号、发表的评论都会清空。
+> 修改菜品只需编辑 CSV 后重新执行，无需改代码；只想补数据可手工在管理端操作。
 > 标签列用分号分隔多个标签，例如 `清淡;高蛋白`。
 
 ### 3. 启动服务
@@ -104,13 +116,15 @@ python -m unittest discover -s tests -v
 
 | 路径 | 页面 | 功能 |
 |------|------|------|
-| `/` | 美食列表 | 卡片展示、关键词搜索、分类/标签/价格筛选、排序、分页 |
-| `/foods/<id>` | 美食详情 | 价格、评分、标签、营业时间、位置、简介 |
+| `/` | 美食列表 | 卡片展示、搜索筛选、排序分页、「今天吃什么」随机推荐弹窗 |
+| `/foods/<id>` | 美食详情 | 价格评分、标签、营业信息、简介、评分与评论区、收藏按钮 |
+| `/favorites` | 我的收藏 | 收藏过的上架美食（需登录） |
 | `/login` | 登录 | 登录成功后导航栏显示用户名 |
 | `/register` | 注册 | 用户名至少 3 字符，密码至少 6 字符 |
+| `/admin` | 管理后台 | 统计、美食上下架、评论隐藏/恢复/删除（仅管理员） |
 
-页面由 Jinja2 服务端渲染，直接调用 `FoodService`，与接口层共用同一套业务逻辑。
-样式位于 `app/static/css/style.css`，页面模板位于 `app/templates/`。
+页面由 Jinja2 服务端渲染，直接调用各模块 Service，与接口层共用同一套业务逻辑。
+样式位于 `app/static/css/style.css`，随机推荐脚本位于 `app/static/js/recommend.js`。
 
 ## API 说明
 
@@ -215,6 +229,43 @@ GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
 
 返回全部健康标签。
 
+### GET /api/recommend
+
+一键随机推荐，参数 `tag` 可选。无候选时返回 `404` 与 `code=4004`。
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "food": { "food_id": 7, "name": "手抓饼", "price_min": 6.0, "price_max": 12.0,
+              "distance": 850.0, "tags": ["重口"], "avg_rating": 4.0 },
+    "reason": "评分较高"
+  }
+}
+```
+
+### 评分与评论
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/foods/<id>/rating` | POST | 评分：`{score: 1-5}`，需登录；重复提交即修改 |
+| `/api/foods/<id>/comments` | POST | 发表评论：`{content}`，需登录，最多 500 字 |
+| `/api/foods/<id>/comments` | GET | 评论列表（公开，仅返回正常状态） |
+| `/api/comments/<cid>` | DELETE | 删除评论：本人或管理员，需登录 |
+
+错误码：2001 参数不合法、2002 美食不存在或已下架、2003 评论不存在、2004 无权操作。
+
+### 收藏
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/foods/<id>/favorite` | POST | 收藏（幂等），需登录 |
+| `/api/foods/<id>/favorite` | DELETE | 取消收藏，需登录 |
+| `/api/user/favorites` | GET | 我的收藏列表，需登录 |
+
+错误码：3002 美食不存在或已下架、3003 尚未收藏。
+
 ## 分层设计说明
 
 ```
@@ -229,9 +280,12 @@ SQLAlchemy ORM → SQLite
 
 设计要点：
 
-1. **依赖注入**：`FoodService` 在构造时接收仓库实例，测试时可替换为内存数据库。
-2. **模块间接口调用**：美食模块通过 `RatingRepository` 获取平均分，不直接查询评分表。
+1. **依赖注入**：各 Service 在构造时接收仓库实例，测试时可替换为内存数据库。
+2. **模块间接口调用**：美食模块和推荐模块通过 `RatingRepository` 获取平均分，
+   评分评论模块通过 `FoodRepository` 校验菜品状态，不跨模块直接查表。
 3. **单一职责**：接口层只做参数解析，服务层只做业务规则，仓库层只做数据访问。
+4. **页面与接口共用服务**：`web/views.py` 与 `api/*.py` 调用同一批 Service，
+   表单提交走页面路由，第三方调用走 REST 接口，业务规则只写一份。
 
 ## 编码规范
 
@@ -257,6 +311,7 @@ SQLAlchemy ORM → SQLite
 
 ## 后续计划
 
-- 接入推荐模块（一键推荐「今天吃什么」）
-- 补充评分评论提交、收藏等依赖登录的功能
-- 增加管理端美食增删改接口
+- 管理端补齐美食新增 / 编辑表单（目前菜品内容通过 CSV 维护）
+- 评论分页与敏感词过滤
+- 浏览历史与个性化推荐（基于评分与收藏数据）
+- 部署上线（使用环境变量覆盖 `PANYU_SECRET_KEY`）
