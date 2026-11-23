@@ -1,0 +1,134 @@
+# -*- coding: utf-8 -*-
+"""管理后台页面测试：访问控制、页面渲染、上架切换、评论隐藏。"""
+import os
+import shutil
+import tempfile
+import unittest
+
+from werkzeug.security import generate_password_hash
+
+from app import create_app, extensions
+from app.extensions import reset_engine
+from app.models import Category, Comment, Food, User
+
+
+class AdminViewsTest(unittest.TestCase):
+    """通过 test_client 模拟页面操作。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmpdir = tempfile.mkdtemp()
+        db_path = os.path.join(cls.tmpdir, "admin_test.db").replace("\\", "/")
+        uri = f"sqlite:///{db_path}"
+        reset_engine(uri)
+
+        class TestConfig:
+            SQLALCHEMY_DATABASE_URI = uri
+            SQLALCHEMY_ECHO = False
+
+        cls.app = create_app(TestConfig)
+        cls.app.config["TESTING"] = True
+        cls.food_id, cls.comment_id = cls._seed()
+
+    @classmethod
+    def tearDownClass(cls):
+        extensions.db_session.remove()
+        shutil.rmtree(cls.tmpdir, ignore_errors=True)
+
+    @classmethod
+    def _seed(cls):
+        session = extensions.db_session()
+        try:
+            category = Category(name="面食")
+            admin = User(
+                username="admin",
+                password=generate_password_hash("123456"),
+                role=1,
+            )
+            student = User(
+                username="student",
+                password=generate_password_hash("123456"),
+                role=0,
+            )
+            session.add_all([category, admin, student])
+            session.flush()
+
+            food = Food(
+                name="测试拉面",
+                category_id=category.category_id,
+                price_min=15,
+                price_max=20,
+                status=1,
+            )
+            session.add(food)
+            session.flush()
+            comment = Comment(
+                user_id=student.user_id,
+                food_id=food.food_id,
+                content="测试评论",
+                status=1,
+            )
+            session.add(comment)
+            session.commit()
+            return food.food_id, comment.comment_id
+        finally:
+            session.close()
+
+    def setUp(self):
+        self.client = self.app.test_client()
+
+    def _login(self, username):
+        return self.client.post(
+            "/login", data={"username": username, "password": "123456"}
+        )
+
+    def test_not_logged_redirects_to_login(self):
+        resp = self.client.get("/admin")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login", resp.headers["Location"])
+
+    def test_student_forbidden(self):
+        self._login("student")
+        resp = self.client.get("/admin")
+        self.assertEqual(resp.status_code, 403)
+        self.assertIn("只有管理员", resp.get_data(as_text=True))
+
+    def test_admin_page_renders(self):
+        self._login("admin")
+        resp = self.client.get("/admin")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn("管理后台", html)
+        self.assertIn("美食管理", html)
+        self.assertIn("测试拉面", html)
+
+    def test_admin_toggle_food(self):
+        self._login("admin")
+        resp = self.client.post(f"/admin/foods/{self.food_id}/toggle")
+        self.assertEqual(resp.status_code, 302)
+
+        session = extensions.db_session()
+        try:
+            self.assertEqual(session.get(Food, self.food_id).status, 0)
+        finally:
+            session.close()
+
+        # 恢复上架，避免影响其他测试
+        self.client.post(f"/admin/foods/{self.food_id}/toggle")
+
+    def test_admin_hide_comment(self):
+        self._login("admin")
+        resp = self.client.post(
+            f"/admin/comments/{self.comment_id}/status", data={"status": "0"}
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        session = extensions.db_session()
+        try:
+            self.assertEqual(session.get(Comment, self.comment_id).status, 0)
+        finally:
+            session.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
