@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}我的收藏 · 番禺食光{% endblock %}
+
+{% block content %}
+<h1 class="page-title">我的收藏</h1>
+<p class="result-count">共 {{ foods|length }} 条</p>
+
+{% if foods %}
+<div class="grid">
+  {% for f in foods %}
+  <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
+    <div class="card-head">
+      <h3>{{ f.name }}</h3>
+      {% if f.avg_rating %}
+      <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
+      {% else %}
+      <span class="rating empty">暂无评分</span>
+      {% endif %}
+    </div>
+    <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
+    <div class="card-tags">
+      {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+    </div>
+    {% if f.distance is not none %}
+    <p class="distance">{{ '%.0f'|format(f.distance) }} 米</p>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">
+  还没有收藏任何美食，去<a class="inline-link" href="{{ url_for('web.index') }}">美食列表</a>看看吧。
+</p>
+{% endif %}
+{% endblock %}

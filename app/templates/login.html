@@ -11,6 +11,7 @@
   {% endif %}
 
   <form class="auth-form" method="post" action="{{ url_for('web.login_submit') }}">
+    <input type="hidden" name="next" value="{{ next or '' }}">
     <label>用户名
       <input type="text" name="username" value="{{ username }}" required autofocus>
     </label>

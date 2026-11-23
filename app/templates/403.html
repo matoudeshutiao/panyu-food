@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}无权访问 · 番禺食光{% endblock %}
+
+{% block content %}
+<div class="not-found">
+  <h1>403</h1>
+  <p>这个页面只有管理员可以访问。</p>
+  <a class="recommend-btn" href="{{ url_for('web.index') }}">回到美食列表</a>
+</div>
+{% endblock %}

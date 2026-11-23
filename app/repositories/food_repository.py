@@ -52,6 +52,10 @@ class FoodRepository(BaseRepository):
         items = query.offset((page - 1) * size).limit(size).all()
         return items, total
 
+    def find_all_admin(self):
+        """管理端：包含下架菜品在内的全部美食。"""
+        return self.session.query(Food).order_by(Food.food_id.asc()).all()
+
     def find_all_categories(self):
         """查询全部分类。"""
         return self.session.query(Category).order_by(Category.category_id).all()

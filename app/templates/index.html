@@ -3,6 +3,14 @@
 {% block title %}美食列表 · 番禺食光{% endblock %}
 
 {% block content %}
+<div class="recommend-bar">
+  <button type="button" id="recommend-btn" class="recommend-btn"
+          data-tag="{{ filters.tag or '' }}">🎲 今天吃什么</button>
+  <span class="recommend-hint">
+    {% if filters.tag %}在当前「{{ filters.tag }}」标签下{% endif %}随机挑一条，替你解决选择困难
+  </span>
+</div>
+
 <form class="filters" method="get" action="{{ url_for('web.index') }}">
   <input class="search" type="text" name="keyword" value="{{ filters.keyword or '' }}"
          placeholder="搜索美食名称">
@@ -80,4 +88,17 @@
   {% endif %}
 </nav>
 {% endif %}
+
+<div id="recommend-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">×</button>
+    <p class="modal-kicker">今天吃这个</p>
+    <div class="modal-body"></div>
+    <button type="button" class="again">换一个</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/recommend.js') }}"></script>
 {% endblock %}

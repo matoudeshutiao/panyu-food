@@ -5,6 +5,7 @@
     data/seed_foods.csv    菜品数据
     data/seed_tags.csv     健康标签
     data/seed_ratings.csv  演示评分
+    data/seed_comments.csv 演示评论
 
 用法（在项目根目录执行）：
     python scripts/init_db.py
@@ -22,16 +23,18 @@ from werkzeug.security import generate_password_hash  # noqa: E402
 
 from app.config import Config, DATA_DIR  # noqa: E402
 from app.extensions import init_engine  # noqa: E402
-from app.models import Base, Category, Food, Rating, Tag, User  # noqa: E402
+from app.models import Base, Category, Comment, Food, Rating, Tag, User  # noqa: E402
 
 SEED_FOODS = os.path.join(DATA_DIR, "seed_foods.csv")
 SEED_TAGS = os.path.join(DATA_DIR, "seed_tags.csv")
 SEED_RATINGS = os.path.join(DATA_DIR, "seed_ratings.csv")
+SEED_COMMENTS = os.path.join(DATA_DIR, "seed_comments.csv")
 SEED_USERS = os.path.join(DATA_DIR, "seed_users.csv")
 
 FOOD_COLUMNS = ["名称", "分类", "最低价", "最高价", "口味", "营业时间", "位置", "距离", "标签", "描述"]
 TAG_COLUMNS = ["名称", "类型"]
 RATING_COLUMNS = ["美食名称", "用户序号", "分数"]
+COMMENT_COLUMNS = ["美食名称", "用户序号", "内容"]
 USER_COLUMNS = ["用户名", "密码", "邮箱", "角色"]
 
 
@@ -74,6 +77,7 @@ def init_database():
     tag_rows = _read_csv(SEED_TAGS, TAG_COLUMNS)
     food_rows = _read_csv(SEED_FOODS, FOOD_COLUMNS)
     rating_rows = _read_csv(SEED_RATINGS, RATING_COLUMNS)
+    comment_rows = _read_csv(SEED_COMMENTS, COMMENT_COLUMNS)
     user_rows = _read_csv(SEED_USERS, USER_COLUMNS)
 
     if not food_rows:
@@ -178,12 +182,29 @@ def init_database():
                 )
             )
 
+        for row in comment_rows:
+            food = food_map.get(row["美食名称"])
+            if food is None:
+                raise ValueError(f"seed_comments.csv 中的菜品「{row['美食名称']}」不存在")
+            content = row["内容"]
+            if not content:
+                raise ValueError(f"菜品「{row['美食名称']}」有一条空评论")
+            session.add(
+                Comment(
+                    user_id=_parse_int(row["用户序号"], row["美食名称"], "用户序号"),
+                    food_id=food.food_id,
+                    content=content,
+                    status=1,
+                    created_at=datetime.now(),
+                )
+            )
+
         session.commit()
         print(f"数据库初始化完成：{Config.SQLALCHEMY_DATABASE_URI}")
         print(
             f"用户 {len(user_rows)} 个，分类 {len(category_names)} 个，"
             f"标签 {len(tag_types)} 个，美食 {len(food_rows)} 条，"
-            f"评分 {len(rating_rows)} 条"
+            f"评分 {len(rating_rows)} 条，评论 {len(comment_rows)} 条"
         )
         print(f"数据来源：{SEED_FOODS}")
     except Exception:

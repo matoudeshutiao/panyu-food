@@ -17,9 +17,14 @@ from flask import (
 
 from app import extensions
 from app.config import Config
+from app.repositories.comment_repository import CommentRepository
+from app.repositories.favorite_repository import FavoriteRepository
 from app.repositories.food_repository import FoodRepository
 from app.repositories.rating_repository import RatingRepository
 from app.repositories.user_repository import UserRepository
+from app.services.admin_service import AdminError, AdminService
+from app.services.comment_service import CommentError, CommentService
+from app.services.favorite_service import FavoriteError, FavoriteService
 from app.services.food_service import FoodService
 from app.services.token_service import decode_token
 from app.services.user_service import UserError, UserService
@@ -40,6 +45,35 @@ def _build_user_service():
     """按请求创建用户服务。"""
     session = extensions.db_session()
     return UserService(UserRepository(session))
+
+
+def _build_comment_service():
+    """按请求创建评分评论服务。"""
+    session = extensions.db_session()
+    return CommentService(
+        FoodRepository(session),
+        RatingRepository(session),
+        CommentRepository(session),
+        UserRepository(session),
+    )
+
+
+def _build_favorite_service():
+    """按请求创建收藏服务。"""
+    session = extensions.db_session()
+    return FavoriteService(
+        FoodRepository(session),
+        RatingRepository(session),
+        FavoriteRepository(session),
+    )
+
+
+def _build_admin_service():
+    """按请求创建管理端服务。"""
+    session = extensions.db_session()
+    return AdminService(
+        FoodRepository(session), UserRepository(session), CommentRepository(session)
+    )
 
 
 def _positive_int(name):
@@ -109,17 +143,198 @@ def index():
 
 @web_bp.get("/foods/<int:food_id>")
 def food_detail(food_id):
-    """美食详情页。"""
+    """美食详情页：含评分统计与评论列表。"""
     detail = _build_food_service().get_detail(food_id)
     if detail is None:
         abort(404)
-    return render_template("food_detail.html", food=detail)
+
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    service = _build_comment_service()
+    my_rating = (
+        service.get_my_rating(payload["user_id"], food_id) if payload else None
+    )
+    is_favorite = (
+        _build_favorite_service().is_favorite(payload["user_id"], food_id)
+        if payload
+        else False
+    )
+    return render_template(
+        "food_detail.html",
+        food=detail,
+        comments=service.list_comments(food_id),
+        my_rating=my_rating,
+        is_favorite=is_favorite,
+        message=request.args.get("message"),
+        error=request.args.get("error"),
+    )
+
+
+@web_bp.post("/foods/<int:food_id>/rating")
+def rate_food(food_id):
+    """页面表单提交评分，成功后回到详情页。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(
+            url_for("web.login_page", next=url_for("web.food_detail", food_id=food_id))
+        )
+    try:
+        _build_comment_service().submit_rating(
+            payload["user_id"], food_id, request.form.get("score")
+        )
+    except CommentError as error:
+        return redirect(url_for("web.food_detail", food_id=food_id, error=error.message))
+    return redirect(url_for("web.food_detail", food_id=food_id, message="评分已提交"))
+
+
+@web_bp.post("/foods/<int:food_id>/comments")
+def add_comment(food_id):
+    """页面表单发表评论。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(
+            url_for("web.login_page", next=url_for("web.food_detail", food_id=food_id))
+        )
+    try:
+        _build_comment_service().add_comment(
+            payload["user_id"], food_id, request.form.get("content")
+        )
+    except CommentError as error:
+        return redirect(url_for("web.food_detail", food_id=food_id, error=error.message))
+    return redirect(url_for("web.food_detail", food_id=food_id, message="评论已发表"))
+
+
+@web_bp.post("/foods/<int:food_id>/comments/<int:comment_id>/delete")
+def delete_comment(food_id, comment_id):
+    """删除自己的评论（管理员可删任意评论）。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(
+            url_for("web.login_page", next=url_for("web.food_detail", food_id=food_id))
+        )
+    try:
+        _build_comment_service().delete_comment(
+            payload["user_id"], payload.get("role", 0), comment_id
+        )
+    except CommentError as error:
+        return redirect(url_for("web.food_detail", food_id=food_id, error=error.message))
+    return redirect(url_for("web.food_detail", food_id=food_id, message="评论已删除"))
+
+
+@web_bp.post("/foods/<int:food_id>/favorite/toggle")
+def toggle_favorite(food_id):
+    """收藏 / 取消收藏，切换后回到详情页。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(
+            url_for("web.login_page", next=url_for("web.food_detail", food_id=food_id))
+        )
+
+    service = _build_favorite_service()
+    try:
+        if service.is_favorite(payload["user_id"], food_id):
+            service.remove(payload["user_id"], food_id)
+            message = "已取消收藏"
+        else:
+            service.add(payload["user_id"], food_id)
+            message = "已加入收藏"
+    except FavoriteError as error:
+        return redirect(url_for("web.food_detail", food_id=food_id, error=error.message))
+    return redirect(url_for("web.food_detail", food_id=food_id, message=message))
+
+
+@web_bp.get("/favorites")
+def favorites():
+    """我的收藏页，需要登录。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.favorites")))
+    foods = _build_favorite_service().list_favorites(payload["user_id"])
+    return render_template("favorites.html", foods=foods)
+
+
+def _require_admin():
+    """管理页守卫：未登录跳登录页，非管理员返回 403。
+
+    返回 (payload, response)；payload 非空表示校验通过。
+    """
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return None, redirect(
+            url_for("web.login_page", next=request.path)
+        )
+    if payload.get("role") != 1:
+        abort(403)
+    return payload, None
+
+
+@web_bp.get("/admin")
+def admin_home():
+    """管理后台首页：统计、美食上下架、评论治理。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    service = _build_admin_service()
+    return render_template(
+        "admin.html",
+        overview=service.overview(),
+        foods=service.list_foods(),
+        comments=service.list_comments(),
+        message=request.args.get("message"),
+        error=request.args.get("error"),
+    )
+
+
+@web_bp.post("/admin/foods/<int:food_id>/toggle")
+def admin_toggle_food(food_id):
+    """上架 / 下架切换。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    try:
+        _build_admin_service().toggle_food(food_id)
+    except AdminError as error:
+        return redirect(url_for("web.admin_home", error=error.message))
+    return redirect(url_for("web.admin_home", message="已切换上架状态"))
+
+
+@web_bp.post("/admin/comments/<int:comment_id>/status")
+def admin_comment_status(comment_id):
+    """隐藏 / 恢复评论。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    try:
+        _build_admin_service().set_comment_status(
+            comment_id, request.form.get("status")
+        )
+    except AdminError as error:
+        return redirect(url_for("web.admin_home", error=error.message))
+    return redirect(url_for("web.admin_home", message="评论状态已更新"))
+
+
+@web_bp.post("/admin/comments/<int:comment_id>/delete")
+def admin_delete_comment(comment_id):
+    """管理员删除评论。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    try:
+        _build_admin_service().delete_comment(comment_id)
+    except AdminError as error:
+        return redirect(url_for("web.admin_home", error=error.message))
+    return redirect(url_for("web.admin_home", message="评论已删除"))
 
 
 @web_bp.get("/login")
 def login_page():
     """登录页面。"""
-    return render_template("login.html", error=None, username="")
+    return render_template(
+        "login.html", error=None, username="", next=request.args.get("next", "")
+    )
 
 
 @web_bp.post("/login")
@@ -127,10 +342,19 @@ def login_submit():
     """处理登录表单，成功后写入鉴权 Cookie。"""
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
+    next_url = request.form.get("next", "")
     try:
         data = _build_user_service().login(username, password)
     except UserError as error:
-        return render_template("login.html", error=error.message, username=username), 400
+        return (
+            render_template(
+                "login.html",
+                error=error.message,
+                username=username,
+                next=next_url,
+            ),
+            400,
+        )
 
     target = request.form.get("next", "")
     if not target.startswith("/") or target.startswith("//"):
@@ -196,3 +420,9 @@ def logout():
 def not_found(error):
     """页面 404。"""
     return render_template("404.html"), 404
+
+
+@web_bp.app_errorhandler(403)
+def forbidden(error):
+    """页面 403：非管理员访问管理后台。"""
+    return render_template("403.html"), 403

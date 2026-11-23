@@ -27,11 +27,17 @@ def create_app(config_object=Config):
     Base.metadata.create_all(engine)
 
     from app.api.auth_api import auth_bp
+    from app.api.comment_api import comment_bp
+    from app.api.favorite_api import favorite_bp
     from app.api.food_api import food_bp
+    from app.api.recommend_api import recommend_bp
     from app.web.views import web_bp
 
     app.register_blueprint(food_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(recommend_bp)
+    app.register_blueprint(comment_bp)
+    app.register_blueprint(favorite_bp)
     app.register_blueprint(web_bp)
 
     return app

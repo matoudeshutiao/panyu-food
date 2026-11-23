@@ -5,6 +5,9 @@
 {% block content %}
 <a class="back" href="{{ url_for('web.index') }}">← 返回列表</a>
 
+{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
 <article class="detail">
   <h1>{{ food.name }}</h1>
 
@@ -14,6 +17,14 @@
     <span class="rating">★ {{ '%.1f'|format(food.avg_rating) }}（{{ food.rating_count }} 人评价）</span>
     {% else %}
     <span class="rating empty">暂无评分</span>
+    {% endif %}
+    {% if current_user %}
+    <form class="favorite-form" method="post"
+          action="{{ url_for('web.toggle_favorite', food_id=food.food_id) }}">
+      <button type="submit" class="favorite-btn {% if is_favorite %}active{% endif %}">
+        {% if is_favorite %}★ 已收藏{% else %}☆ 收藏{% endif %}
+      </button>
+    </form>
     {% endif %}
   </div>
 
@@ -34,6 +45,66 @@
   <section class="desc">
     <h2>简介</h2>
     <p>{{ food.description or '暂无简介' }}</p>
+  </section>
+
+  <section class="rating-box">
+    <h2>给它打个分</h2>
+    {% if current_user %}
+    <form class="rate-form" method="post"
+          action="{{ url_for('web.rate_food', food_id=food.food_id) }}">
+      <div class="star-input">
+        {% for i in [5, 4, 3, 2, 1] %}
+        <input type="radio" id="star{{ i }}" name="score" value="{{ i }}"
+               {% if my_rating == i %}checked{% endif %} required>
+        <label for="star{{ i }}" title="{{ i }} 星">★</label>
+        {% endfor %}
+      </div>
+      <button type="submit">提交评分</button>
+      {% if my_rating %}
+      <span class="my-rating">你已评 {{ my_rating }} 星，重新提交可修改</span>
+      {% endif %}
+    </form>
+    {% else %}
+    <p class="login-tip">
+      <a href="{{ url_for('web.login_page', next=url_for('web.food_detail', food_id=food.food_id)) }}">登录</a>
+      后即可评分和评论。
+    </p>
+    {% endif %}
+  </section>
+
+  <section class="comments">
+    <h2>评论（{{ comments|length }}）</h2>
+
+    {% if current_user %}
+    <form class="comment-form" method="post"
+          action="{{ url_for('web.add_comment', food_id=food.food_id) }}">
+      <textarea name="content" maxlength="500" rows="3"
+                placeholder="说说你的真实感受，最多 500 字" required></textarea>
+      <button type="submit">发表评论</button>
+    </form>
+    {% endif %}
+
+    {% if comments %}
+    <ul class="comment-list">
+      {% for c in comments %}
+      <li class="comment-item">
+        <div class="comment-head">
+          <span class="comment-user">{{ c.username }}</span>
+          <span class="comment-time">{{ c.created_at }}</span>
+          {% if current_user and (current_user.user_id == c.user_id or current_user.role == 1) %}
+          <form class="inline-form" method="post"
+                action="{{ url_for('web.delete_comment', food_id=food.food_id, comment_id=c.comment_id) }}">
+            <button type="submit" class="link-btn">删除</button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="comment-content">{{ c.content }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty small">还没有评论，来做第一个吧。</p>
+    {% endif %}
   </section>
 </article>
 {% endblock %}

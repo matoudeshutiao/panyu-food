@@ -12,6 +12,14 @@ class RatingRepository(BaseRepository):
     def find_by_id(self, entity_id):
         return self.session.get(Rating, entity_id)
 
+    def find_by_user_and_food(self, user_id, food_id):
+        """查某用户对某菜品的评分，没有则返回 None。"""
+        return (
+            self.session.query(Rating)
+            .filter(Rating.user_id == user_id, Rating.food_id == food_id)
+            .first()
+        )
+
     def avg_score(self, food_id):
         """单条美食的平均分，无评分时返回 0.0。"""
         value = (

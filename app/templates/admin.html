@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}管理后台 · 番禺食光{% endblock %}
+
+{% block content %}
+<h1 class="page-title">管理后台</h1>
+
+{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-num">{{ overview.food_total }}</span>
+    <span class="stat-label">美食总数</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">{{ overview.food_online }}</span>
+    <span class="stat-label">已上架</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">{{ overview.user_total }}</span>
+    <span class="stat-label">注册用户</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">{{ overview.comment_total }}</span>
+    <span class="stat-label">评论总数</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">{{ overview.comment_hidden }}</span>
+    <span class="stat-label">已隐藏评论</span>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <h2>美食管理</h2>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>名称</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in foods %}
+        <tr>
+          <td>{{ f.food_id }}</td>
+          <td>{{ f.name }}</td>
+          <td>{{ f.category }}</td>
+          <td>¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</td>
+          <td>
+            {% if f.status == 1 %}<span class="badge ok">上架</span>
+            {% else %}<span class="badge off">下架</span>{% endif %}
+          </td>
+          <td>
+            <form class="inline-form" method="post"
+                  action="{{ url_for('web.admin_toggle_food', food_id=f.food_id) }}">
+              <button type="submit" class="link-btn">
+                {% if f.status == 1 %}下架{% else %}上架{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="admin-panel">
+  <h2>评论管理</h2>
+  {% if comments %}
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>用户</th><th>菜品</th><th>内容</th><th>时间</th><th>状态</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in comments %}
+        <tr {% if c.status == 0 %}class="row-hidden"{% endif %}>
+          <td class="nowrap">{{ c.username }}</td>
+          <td class="nowrap">{{ c.food_name }}</td>
+          <td class="content-cell">{{ c.content }}</td>
+          <td class="nowrap">{{ c.created_at }}</td>
+          <td>
+            {% if c.status == 1 %}<span class="badge ok">正常</span>
+            {% else %}<span class="badge off">已隐藏</span>{% endif %}
+          </td>
+          <td class="nowrap">
+            <form class="inline-form" method="post"
+                  action="{{ url_for('web.admin_comment_status', comment_id=c.comment_id) }}">
+              <input type="hidden" name="status" value="{% if c.status == 1 %}0{% else %}1{% endif %}">
+              <button type="submit" class="link-btn">
+                {% if c.status == 1 %}隐藏{% else %}恢复{% endif %}
+              </button>
+            </form>
+            <form class="inline-form" method="post"
+                  action="{{ url_for('web.admin_delete_comment', comment_id=c.comment_id) }}">
+              <button type="submit" class="link-btn danger">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty small">暂无评论。</p>
+  {% endif %}
+</section>
+{% endblock %}

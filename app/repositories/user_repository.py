@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """用户数据访问层。"""
+from sqlalchemy import func
+
 from app.models import User
 from app.repositories.base_repository import BaseRepository
 
@@ -18,3 +20,7 @@ class UserRepository(BaseRepository):
     def find_by_email(self, email):
         """按邮箱查询用户。"""
         return self.session.query(User).filter(User.email == email).first()
+
+    def count_all(self):
+        """用户总数（管理端统计用）。"""
+        return self.session.query(func.count(User.user_id)).scalar() or 0

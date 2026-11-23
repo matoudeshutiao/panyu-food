@@ -16,6 +16,10 @@
       <nav class="user-nav">
         {% if current_user %}
         <span class="welcome">你好，{{ current_user.username }}</span>
+        <a href="{{ url_for('web.favorites') }}">我的收藏</a>
+        {% if current_user.role == 1 %}
+        <a href="{{ url_for('web.admin_home') }}">管理后台</a>
+        {% endif %}
         <a href="{{ url_for('web.logout') }}">退出</a>
         {% else %}
         <a href="{{ url_for('web.login_page') }}">登录</a>
@@ -32,5 +36,7 @@
   <footer class="site-footer">
     <div class="container">软件工程课程设计 · 美食模块</div>
   </footer>
+
+  {% block scripts %}{% endblock %}
 </body>
 </html>

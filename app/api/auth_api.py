@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
 """用户认证接口：注册、登录、个人信息。"""
-from functools import wraps
-
 from flask import Blueprint, jsonify, request
 
 from app import extensions
+from app.api.deps import login_required
 from app.repositories.user_repository import UserRepository
-from app.services.token_service import decode_token
 from app.services.user_service import UserError, UserService
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api")
@@ -16,29 +14,6 @@ def _build_service():
     """按请求创建用户服务。"""
     session = extensions.db_session()
     return UserService(UserRepository(session))
-
-
-def _extract_token():
-    """从 Authorization: Bearer <token> 中取出令牌。"""
-    header = request.headers.get("Authorization", "")
-    if header.startswith("Bearer "):
-        return header[7:].strip()
-    return None
-
-
-def login_required(view):
-    """校验令牌，通过后把 user_id 挂到 request 上。"""
-
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        payload = decode_token(_extract_token())
-        if payload is None:
-            return jsonify({"code": 1004, "message": "未登录或令牌无效", "data": None}), 401
-        request.user_id = payload["user_id"]
-        request.user_role = payload.get("role", 0)
-        return view(*args, **kwargs)
-
-    return wrapper
 
 
 @auth_bp.post("/auth/register")
