@@ -108,6 +108,12 @@ class FoodServiceTest(unittest.TestCase):
         self.assertEqual(result["total"], 1)
         self.assertEqual(result["list"][0]["name"], "牛肉粿条")
 
+    def test_keyword_is_trimmed(self):
+        """关键词首尾空格应被忽略（TDD：先写的失败用例）。"""
+        result = self.service.list_foods(keyword="  粿条  ")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["list"][0]["name"], "牛肉粿条")
+
     def test_filter_by_price_range(self):
         """价格区间按“有交集”匹配。"""
         result = self.service.list_foods(price_min=20, price_max=25)

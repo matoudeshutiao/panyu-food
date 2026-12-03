@@ -30,6 +30,8 @@ class FoodService:
         """分页查询美食列表。"""
         page = max(1, int(page))
         size = min(max(1, int(size)), MAX_PAGE_SIZE)
+        # 关键词首尾空格不影响匹配；只有空白时视为未输入
+        keyword = (keyword or "").strip() or None
 
         items, total = self.food_repo.find_by_conditions(
             page=page,
