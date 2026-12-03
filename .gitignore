@@ -9,6 +9,10 @@ venv/
 data/*.db
 data/*.sqlite3
 
+# 测试覆盖率数据
+.coverage
+.coverage.*
+
 # 编辑器
 .vscode/
 .idea/
