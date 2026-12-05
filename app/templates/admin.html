@@ -3,7 +3,10 @@
 {% block title %}管理后台 · 番禺食光{% endblock %}
 
 {% block content %}
-<h1 class="page-title">管理后台</h1>
+<div class="page-head">
+  <h1 class="page-title">管理后台</h1>
+  <a class="primary-link" href="{{ url_for('web.admin_food_new') }}">+ 新增美食</a>
+</div>
 
 {% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
 {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
@@ -51,7 +54,8 @@
             {% if f.status == 1 %}<span class="badge ok">上架</span>
             {% else %}<span class="badge off">下架</span>{% endif %}
           </td>
-          <td>
+          <td class="nowrap">
+            <a class="link-btn" href="{{ url_for('web.admin_food_edit', food_id=f.food_id) }}">编辑</a>
             <form class="inline-form" method="post"
                   action="{{ url_for('web.admin_toggle_food', food_id=f.food_id) }}">
               <button type="submit" class="link-btn">

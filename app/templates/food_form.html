@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{% if food and food.food_id %}编辑美食{% else %}新增美食{% endif %} · 番禺食光{% endblock %}
+
+{% block content %}
+<a class="back" href="{{ url_for('web.admin_home') }}">← 返回管理后台</a>
+
+<div class="form-card">
+  <h1>{% if food and food.food_id %}编辑美食{% else %}新增美食{% endif %}</h1>
+
+  {% if error %}
+  <p class="flash bad">{{ error }}</p>
+  {% endif %}
+
+  <form class="food-form" method="post"
+        action="{% if food and food.food_id %}{{ url_for('web.admin_food_update', food_id=food.food_id) }}{% else %}{{ url_for('web.admin_food_create') }}{% endif %}">
+    <label>名称
+      <input type="text" name="name" maxlength="100" required
+             value="{{ food.name if food else '' }}">
+    </label>
+
+    <label>分类
+      <select name="category_id" required>
+        {% for c in categories %}
+        <option value="{{ c.category_id }}"
+                {% if food and food.category_id|string == c.category_id|string %}selected{% endif %}>
+          {{ c.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="form-row">
+      <label>最低价
+        <input type="number" name="price_min" min="0.01" step="0.01" required
+               value="{{ food.price_min if food else '' }}">
+      </label>
+      <label>最高价
+        <input type="number" name="price_max" min="0.01" step="0.01" required
+               value="{{ food.price_max if food else '' }}">
+      </label>
+      <label>距离（米）
+        <input type="number" name="distance" min="0" step="1"
+               value="{{ food.distance if food else '' }}">
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>口味
+        <input type="text" name="taste" maxlength="50"
+               value="{{ food.taste if food else '' }}">
+      </label>
+      <label>营业时间
+        <input type="text" name="business_hours" maxlength="100"
+               placeholder="如 10:00-21:00"
+               value="{{ food.business_hours if food else '' }}">
+      </label>
+    </div>
+
+    <label>位置
+      <input type="text" name="location" maxlength="200"
+             value="{{ food.location if food else '' }}">
+    </label>
+
+    <label>简介
+      <textarea name="description" rows="3" maxlength="500">{{ food.description if food else '' }}</textarea>
+    </label>
+
+    <div class="tag-options">
+      <span class="tag-label">标签</span>
+      {% for t in tags %}
+      <label class="check-tag">
+        <input type="checkbox" name="tag_ids" value="{{ t.tag_id }}"
+               {% if food and t.tag_id in food.tag_ids %}checked{% endif %}>
+        {{ t.name }}
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit">保存</button>
+      <a class="cancel" href="{{ url_for('web.admin_home') }}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

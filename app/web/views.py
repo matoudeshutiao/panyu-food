@@ -20,12 +20,14 @@ from app.config import Config
 from app.repositories.comment_repository import CommentRepository
 from app.repositories.favorite_repository import FavoriteRepository
 from app.repositories.food_repository import FoodRepository
+from app.repositories.history_repository import HistoryRepository
 from app.repositories.rating_repository import RatingRepository
 from app.repositories.user_repository import UserRepository
 from app.services.admin_service import AdminError, AdminService
 from app.services.comment_service import CommentError, CommentService
 from app.services.favorite_service import FavoriteError, FavoriteService
 from app.services.food_service import FoodService
+from app.services.history_service import HistoryError, HistoryService
 from app.services.token_service import decode_token
 from app.services.user_service import UserError, UserService
 
@@ -65,6 +67,14 @@ def _build_favorite_service():
         FoodRepository(session),
         RatingRepository(session),
         FavoriteRepository(session),
+    )
+
+
+def _build_history_service():
+    """按请求创建浏览历史服务。"""
+    session = extensions.db_session()
+    return HistoryService(
+        FoodRepository(session), RatingRepository(session), HistoryRepository(session)
     )
 
 
@@ -149,6 +159,13 @@ def food_detail(food_id):
         abort(404)
 
     payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload:
+        # 登录用户访问详情页即记录一次浏览历史（失败不影响页面展示）
+        try:
+            _build_history_service().record(payload["user_id"], food_id)
+        except HistoryError:
+            pass
+
     service = _build_comment_service()
     my_rating = (
         service.get_my_rating(payload["user_id"], food_id) if payload else None
@@ -285,6 +302,118 @@ def admin_home():
     )
 
 
+def _food_form_data():
+    """从表单读取美食字段，交给服务层校验。"""
+    return {
+        "name": request.form.get("name"),
+        "category_id": request.form.get("category_id"),
+        "price_min": request.form.get("price_min"),
+        "price_max": request.form.get("price_max"),
+        "distance": request.form.get("distance"),
+        "taste": request.form.get("taste"),
+        "business_hours": request.form.get("business_hours"),
+        "location": request.form.get("location"),
+        "description": request.form.get("description"),
+        "tag_ids": request.form.getlist("tag_ids"),
+    }
+
+
+def _form_food(data, food_id=None):
+    """校验失败时把用户输入回填到表单。"""
+    food = {key: value for key, value in data.items() if key != "tag_ids"}
+    food["tag_ids"] = [int(t) for t in data["tag_ids"] if str(t).isdigit()]
+    if food_id is not None:
+        food["food_id"] = food_id
+    return food
+
+
+@web_bp.get("/admin/foods/new")
+def admin_food_new():
+    """新增美食表单。"""
+    _, response = _require_admin()
+    if response:
+        return response
+    service = _build_admin_service()
+    return render_template(
+        "food_form.html",
+        food=None,
+        categories=service.list_categories(),
+        tags=service.list_tags(),
+        error=None,
+    )
+
+
+@web_bp.post("/admin/foods/new")
+def admin_food_create():
+    """提交新增美食。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    service = _build_admin_service()
+    data = _food_form_data()
+    try:
+        service.create_food(data)
+    except AdminError as error:
+        return (
+            render_template(
+                "food_form.html",
+                food=_form_food(data),
+                categories=service.list_categories(),
+                tags=service.list_tags(),
+                error=error.message,
+            ),
+            400,
+        )
+    return redirect(url_for("web.admin_home", message="美食已添加"))
+
+
+@web_bp.get("/admin/foods/<int:food_id>/edit")
+def admin_food_edit(food_id):
+    """编辑美食表单。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    service = _build_admin_service()
+    try:
+        food = service.get_food_form(food_id)
+    except AdminError as error:
+        return redirect(url_for("web.admin_home", error=error.message))
+    return render_template(
+        "food_form.html",
+        food=food,
+        categories=service.list_categories(),
+        tags=service.list_tags(),
+        error=None,
+    )
+
+
+@web_bp.post("/admin/foods/<int:food_id>/edit")
+def admin_food_update(food_id):
+    """提交修改后的美食信息。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    service = _build_admin_service()
+    data = _food_form_data()
+    try:
+        service.update_food(food_id, data)
+    except AdminError as error:
+        return (
+            render_template(
+                "food_form.html",
+                food=_form_food(data, food_id=food_id),
+                categories=service.list_categories(),
+                tags=service.list_tags(),
+                error=error.message,
+            ),
+            400,
+        )
+    return redirect(url_for("web.admin_home", message="美食信息已更新"))
+
+
 @web_bp.post("/admin/foods/<int:food_id>/toggle")
 def admin_toggle_food(food_id):
     """上架 / 下架切换。"""
@@ -327,6 +456,26 @@ def admin_delete_comment(comment_id):
     except AdminError as error:
         return redirect(url_for("web.admin_home", error=error.message))
     return redirect(url_for("web.admin_home", message="评论已删除"))
+
+
+@web_bp.get("/history")
+def history():
+    """浏览历史页，需要登录。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.history")))
+    items = _build_history_service().list_history(payload["user_id"])
+    return render_template("history.html", items=items)
+
+
+@web_bp.post("/history/clear")
+def clear_history():
+    """清空浏览历史。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.history")))
+    _build_history_service().clear(payload["user_id"])
+    return redirect(url_for("web.history"))
 
 
 @web_bp.get("/login")

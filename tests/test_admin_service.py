@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.models import Base, Category, Comment, Food, User
+from app.models import Base, Category, Comment, Food, Tag, User
 from app.repositories.comment_repository import CommentRepository
 from app.repositories.food_repository import FoodRepository
 from app.repositories.user_repository import UserRepository
@@ -28,7 +28,8 @@ class AdminServiceTest(unittest.TestCase):
         category = Category(name="面食")
         admin = User(username="admin", password="x", role=1)
         alice = User(username="alice", password="x", role=0)
-        self.session.add_all([category, admin, alice])
+        light = Tag(name="清淡", type="口味")
+        self.session.add_all([category, admin, alice, light])
         self.session.flush()
 
         self.online = Food(
@@ -38,6 +39,7 @@ class AdminServiceTest(unittest.TestCase):
             price_max=25,
             status=1,
         )
+        self.online.tags = [light]
         self.offline = Food(
             name="下架面食",
             category_id=category.category_id,
@@ -122,6 +124,64 @@ class AdminServiceTest(unittest.TestCase):
     def test_delete_missing_comment(self):
         with self.assertRaises(AdminError) as ctx:
             self.service.delete_comment(9999)
+        self.assertEqual(ctx.exception.code, 4004)
+
+    def _food_data(self, **overrides):
+        data = {
+            "name": "新菜品",
+            "category_id": self.online.category_id,
+            "price_min": "12",
+            "price_max": "18",
+            "distance": "500",
+            "taste": "清淡",
+            "business_hours": "10:00-21:00",
+            "location": "测试食堂",
+            "description": "测试新增",
+            "tag_ids": ["1"],
+        }
+        data.update(overrides)
+        return data
+
+    def test_create_food_success(self):
+        result = self.service.create_food(self._food_data())
+        names = [food["name"] for food in self.service.list_foods()]
+        self.assertIn("新菜品", names)
+        self.assertTrue(result["food_id"])
+
+    def test_create_food_invalid_price(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.create_food(self._food_data(price_min="30", price_max="10"))
+        self.assertEqual(ctx.exception.code, 4002)
+
+    def test_create_food_missing_category(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.create_food(self._food_data(category_id="999"))
+        self.assertEqual(ctx.exception.code, 4002)
+
+    def test_create_food_invalid_distance(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.create_food(self._food_data(distance="很远"))
+        self.assertEqual(ctx.exception.code, 4002)
+
+    def test_get_food_form(self):
+        form = self.service.get_food_form(self.online.food_id)
+        self.assertEqual(form["name"], "牛肉粿条")
+        self.assertEqual(form["price_min"], 15.0)
+        self.assertEqual(len(form["tag_ids"]), 1)
+
+    def test_update_food_success(self):
+        self.service.update_food(
+            self.online.food_id,
+            self._food_data(name="牛肉粿条（新）", price_min="16", price_max="26"),
+        )
+        session = self.session
+        food = session.get(Food, self.online.food_id)
+        self.assertEqual(food.name, "牛肉粿条（新）")
+        self.assertEqual(float(food.price_min), 16.0)
+
+    def test_update_missing_food(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.update_food(9999, self._food_data())
         self.assertEqual(ctx.exception.code, 4004)
 
     def test_list_comments_includes_hidden_and_names(self):

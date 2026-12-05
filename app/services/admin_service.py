@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
-"""管理端业务逻辑：数据统计、美食上下架、评论治理。"""
+"""管理端业务逻辑：数据统计、美食增改上下架、评论治理。"""
+from app.models import Food
+
+MAX_TEXT_LENGTHS = {
+    "taste": (50, "口味"),
+    "business_hours": (100, "营业时间"),
+    "location": (200, "位置"),
+    "description": (500, "简介"),
+}
 
 
 class AdminError(Exception):
@@ -55,6 +63,128 @@ class AdminService:
         food.status = 0 if food.status == 1 else 1
         self.food_repo.save(food)
         return {"food_id": food_id, "status": food.status}
+
+    def list_categories(self):
+        """表单用的分类选项。"""
+        return [
+            {"category_id": c.category_id, "name": c.name}
+            for c in self.food_repo.find_all_categories()
+        ]
+
+    def list_tags(self):
+        """表单用的标签选项。"""
+        return [
+            {"tag_id": t.tag_id, "name": t.name}
+            for t in self.food_repo.find_all_tags()
+        ]
+
+    def get_food_form(self, food_id):
+        """编辑页回填数据。"""
+        food = self.food_repo.find_by_id(food_id)
+        if food is None:
+            raise AdminError(4004, "美食不存在")
+        return {
+            "food_id": food.food_id,
+            "name": food.name,
+            "category_id": food.category_id,
+            "price_min": float(food.price_min),
+            "price_max": float(food.price_max),
+            "taste": food.taste or "",
+            "business_hours": food.business_hours or "",
+            "location": food.location or "",
+            "distance": float(food.distance) if food.distance is not None else "",
+            "description": food.description or "",
+            "tag_ids": [tag.tag_id for tag in food.tags],
+        }
+
+    def create_food(self, data):
+        """新增美食，校验通过后入库。"""
+        payload = self._validate_food(data)
+        food = Food(**payload)
+        self.food_repo.save(food)
+        return {"food_id": food.food_id}
+
+    def update_food(self, food_id, data):
+        """编辑美食，校验通过后更新。"""
+        food = self.food_repo.find_by_id(food_id)
+        if food is None:
+            raise AdminError(4004, "美食不存在")
+
+        payload = self._validate_food(data)
+        payload.pop("status", None)  # 编辑不改变上下架状态
+        for key, value in payload.items():
+            if key == "tags":
+                food.tags = value
+            else:
+                setattr(food, key, value)
+        self.food_repo.save(food)
+        return {"food_id": food_id}
+
+    def _validate_food(self, data):
+        """校验并归一化美食表单数据。"""
+        name = (data.get("name") or "").strip()
+        if not name or len(name) > 100:
+            raise AdminError(4002, "美食名称不能为空且不超过 100 字")
+
+        try:
+            category_id = int(data.get("category_id"))
+        except (TypeError, ValueError):
+            raise AdminError(4002, "请选择分类")
+        categories = {c.category_id for c in self.food_repo.find_all_categories()}
+        if category_id not in categories:
+            raise AdminError(4002, "分类不存在")
+
+        price_min = self._parse_price(data.get("price_min"), "最低价")
+        price_max = self._parse_price(data.get("price_max"), "最高价")
+        if price_min <= 0 or price_max <= 0:
+            raise AdminError(4002, "价格必须大于 0")
+        if price_max < price_min:
+            raise AdminError(4002, "最高价不能低于最低价")
+
+        distance = None
+        raw_distance = (str(data.get("distance") or "")).strip()
+        if raw_distance:
+            try:
+                distance = float(raw_distance)
+            except ValueError:
+                raise AdminError(4002, "距离必须是数字")
+            if distance < 0:
+                raise AdminError(4002, "距离不能为负数")
+
+        texts = {}
+        for field, (limit, label) in MAX_TEXT_LENGTHS.items():
+            value = (data.get(field) or "").strip()
+            if len(value) > limit:
+                raise AdminError(4002, f"{label}不能超过 {limit} 个字符")
+            texts[field] = value or None
+
+        tag_ids = set()
+        for raw_id in data.get("tag_ids") or []:
+            try:
+                tag_ids.add(int(raw_id))
+            except (TypeError, ValueError):
+                raise AdminError(4002, "标签参数不合法")
+        tag_map = {t.tag_id: t for t in self.food_repo.find_all_tags()}
+        if not tag_ids.issubset(tag_map.keys()):
+            raise AdminError(4002, "标签不存在")
+
+        return {
+            "name": name,
+            "category_id": category_id,
+            "price_min": price_min,
+            "price_max": price_max,
+            "distance": distance,
+            "tags": [tag_map[tag_id] for tag_id in sorted(tag_ids)],
+            "status": 1,
+            **texts,
+        }
+
+    @staticmethod
+    def _parse_price(value, label):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            raise AdminError(4002, f"{label}必须是数字")
 
     def list_comments(self):
         """全部评论（含已隐藏），附带用户名与菜品名。"""

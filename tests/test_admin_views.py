@@ -116,6 +116,92 @@ class AdminViewsTest(unittest.TestCase):
         # 恢复上架，避免影响其他测试
         self.client.post(f"/admin/foods/{self.food_id}/toggle")
 
+    def test_admin_new_food_form_renders(self):
+        self._login("admin")
+        resp = self.client.get("/admin/foods/new")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("新增美食", resp.get_data(as_text=True))
+
+    def test_admin_create_food(self):
+        self._login("admin")
+        session = extensions.db_session()
+        try:
+            category_id = session.query(Category).first().category_id
+        finally:
+            session.close()
+
+        resp = self.client.post(
+            "/admin/foods/new",
+            data={
+                "name": "视图新增菜品",
+                "category_id": str(category_id),
+                "price_min": "12",
+                "price_max": "18",
+                "distance": "300",
+                "taste": "清淡",
+                "business_hours": "10:00-20:00",
+                "location": "测试食堂",
+                "description": "页面新增",
+                "tag_ids": [],
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        session = extensions.db_session()
+        try:
+            food = session.query(Food).filter(Food.name == "视图新增菜品").first()
+            self.assertIsNotNone(food)
+            self.assertEqual(float(food.price_max), 18.0)
+        finally:
+            session.close()
+
+    def test_admin_edit_food(self):
+        session = extensions.db_session()
+        try:
+            category_id = session.query(Category).first().category_id
+            food = Food(
+                name="待编辑菜品",
+                category_id=category_id,
+                price_min=10,
+                price_max=20,
+                status=1,
+            )
+            session.add(food)
+            session.commit()
+            food_id = food.food_id
+        finally:
+            session.close()
+
+        self._login("admin")
+        resp = self.client.get(f"/admin/foods/{food_id}/edit")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("待编辑菜品", resp.get_data(as_text=True))
+
+        resp = self.client.post(
+            f"/admin/foods/{food_id}/edit",
+            data={
+                "name": "已编辑菜品",
+                "category_id": str(category_id),
+                "price_min": "11",
+                "price_max": "21",
+                "distance": "",
+                "taste": "重口",
+                "business_hours": "",
+                "location": "",
+                "description": "",
+                "tag_ids": [],
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        session = extensions.db_session()
+        try:
+            food = session.get(Food, food_id)
+            self.assertEqual(food.name, "已编辑菜品")
+            self.assertEqual(float(food.price_max), 21.0)
+        finally:
+            session.close()
+
     def test_admin_hide_comment(self):
         self._login("admin")
         resp = self.client.post(

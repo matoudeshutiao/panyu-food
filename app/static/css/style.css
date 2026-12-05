@@ -486,6 +486,13 @@ main {
 }
 
 /* 收藏 */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .page-title {
   margin: 0 0 4px;
   font-size: 24px;
@@ -936,6 +943,119 @@ main {
 
 .link-btn.danger {
   color: #b42318;
+}
+
+.admin-table td .link-btn + .inline-form {
+  margin-left: 10px;
+}
+
+.primary-link {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+}
+
+.primary-link:hover {
+  background: #b93d0c;
+}
+
+/* 美食表单 */
+.form-card {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.form-card h1 {
+  margin: 0 0 18px;
+  font-size: 24px;
+}
+
+.food-form {
+  display: grid;
+  gap: 14px;
+}
+
+.food-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.food-form input,
+.food-form select,
+.food-form textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.food-form input:focus,
+.food-form select:focus,
+.food-form textarea:focus {
+  border-color: var(--accent);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.tag-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.check-tag {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  color: var(--text) !important;
+}
+
+.check-tag input {
+  width: auto;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.form-actions button {
+  height: 42px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.form-actions button:hover {
+  background: #b93d0c;
+}
+
+.form-actions .cancel {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .admin-table .inline-form {
