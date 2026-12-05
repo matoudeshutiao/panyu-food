@@ -3,7 +3,7 @@
 暨南大学番禺校区校园美食推荐系统。
 
 本项目是软件工程课程设计的编码实践，基于实验4、实验5的设计，
-目前已实现美食、用户、推荐、评分评论、收藏与管理后台六个模块的分层代码、
+目前已实现美食、用户、推荐、评分评论、收藏、浏览历史与管理后台七个模块的分层代码、
 RESTful 接口、网页界面与单元测试。
 
 ## 功能特性
@@ -15,8 +15,9 @@ RESTful 接口、网页界面与单元测试。
 - 一键推荐「今天吃什么」：按当前标签随机推荐一条上架美食，附推荐理由
 - 评分与评论：登录后可评 1-5 星（重复提交即修改）、发表与删除评论
 - 收藏：收藏 / 取消收藏，以及「我的收藏」页面
-- 管理后台：数据统计、美食上下架、评论隐藏 / 恢复 / 删除
-- 网页界面：列表、详情、登录注册、我的收藏、管理后台
+- 浏览历史：登录后访问详情自动记录，支持最近浏览与一键清空
+- 管理后台：数据统计、美食新增 / 编辑 / 上下架、评论隐藏 / 恢复 / 删除
+- 网页界面：列表、详情、登录注册、我的收藏、浏览历史、管理后台
 - 评分平均分通过评分模块接口获取（演示模块间接口调用）
 - 单元测试覆盖核心业务逻辑与页面路由，不依赖真实数据库
 - 演示数据以 CSV 维护，可直接用 Excel 编辑
@@ -29,7 +30,7 @@ panyu-food/
 │   ├── __init__.py            # 应用工厂：初始化数据库、注册蓝图
 │   ├── config.py              # 全局配置（SQLite 路径等）
 │   ├── extensions.py          # 数据库引擎与会话管理
-│   ├── models/                # 实体层：User、Food、Category、Tag、Rating、Comment、Favorite
+│   ├── models/                # 实体层：User、Food、Category、Tag、Rating、Comment、Favorite、History
 │   ├── repositories/          # 数据访问层：封装 SQL 查询
 │   ├── services/              # 业务逻辑层：美食、用户、推荐、评分评论、收藏、管理
 │   ├── api/                   # 接口层：美食、认证、推荐、评论、收藏
@@ -52,6 +53,7 @@ panyu-food/
 │   ├── test_recommend_service.py / test_recommend_api.py  # 推荐模块
 │   ├── test_comment_service.py / test_comment_api.py      # 评分评论
 │   ├── test_favorite_service.py / test_favorite_api.py    # 收藏
+│   ├── test_history_service.py / test_history_api.py      # 浏览历史
 │   ├── test_admin_service.py / test_admin_views.py        # 管理后台
 │   └── test_web_views.py      # 页面路由
 ├── run.py                     # 开发环境启动入口
@@ -119,9 +121,10 @@ python -m unittest discover -s tests -v
 | `/` | 美食列表 | 卡片展示、搜索筛选、排序分页、「今天吃什么」随机推荐弹窗 |
 | `/foods/<id>` | 美食详情 | 价格评分、标签、营业信息、简介、评分与评论区、收藏按钮 |
 | `/favorites` | 我的收藏 | 收藏过的上架美食（需登录） |
+| `/history` | 浏览历史 | 最近浏览的美食（需登录），支持清空 |
 | `/login` | 登录 | 登录成功后导航栏显示用户名 |
 | `/register` | 注册 | 用户名至少 3 字符，密码至少 6 字符 |
-| `/admin` | 管理后台 | 统计、美食上下架、评论隐藏/恢复/删除（仅管理员） |
+| `/admin` | 管理后台 | 统计、美食新增/编辑/上下架、评论隐藏/恢复/删除（仅管理员） |
 
 页面由 Jinja2 服务端渲染，直接调用各模块 Service，与接口层共用同一套业务逻辑。
 样式位于 `app/static/css/style.css`，随机推荐脚本位于 `app/static/js/recommend.js`。
@@ -266,6 +269,14 @@ GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
 
 错误码：3002 美食不存在或已下架、3003 尚未收藏。
 
+### 浏览历史
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/foods/<id>/history` | POST | 记录一次浏览（同一菜品只更新时间），需登录 |
+| `/api/user/history` | GET | 最近浏览列表（默认 20 条），需登录 |
+| `/api/user/history` | DELETE | 清空浏览历史，需登录 |
+
 ## 分层设计说明
 
 ```
@@ -311,7 +322,6 @@ SQLAlchemy ORM → SQLite
 
 ## 后续计划
 
-- 管理端补齐美食新增 / 编辑表单（目前菜品内容通过 CSV 维护）
 - 评论分页与敏感词过滤
 - 浏览历史与个性化推荐（基于评分与收藏数据）
 - 部署上线（使用环境变量覆盖 `PANYU_SECRET_KEY`）
