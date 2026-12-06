@@ -119,6 +119,17 @@ class IntegrationFlowTest(unittest.TestCase):
         resp = self.client.get("/admin")
         self.assertEqual(resp.status_code, 403)
 
+    def test_home_shows_personalized_recommendation(self):
+        """收藏美食后，首页出现「为你推荐」区域。"""
+        self._login(self.client, "student")
+        self.client.post(f"/foods/{self.food_id}/favorite/toggle")
+
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("为你推荐", html)
+
+        # 还原收藏状态，避免影响其他用例
+        self.client.post(f"/foods/{self.food_id}/favorite/toggle")
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

@@ -28,6 +28,7 @@ from app.services.comment_service import CommentError, CommentService
 from app.services.favorite_service import FavoriteError, FavoriteService
 from app.services.food_service import FoodService
 from app.services.history_service import HistoryError, HistoryService
+from app.services.personalized_service import PersonalizedService
 from app.services.token_service import decode_token
 from app.services.user_service import UserError, UserService
 
@@ -75,6 +76,17 @@ def _build_history_service():
     session = extensions.db_session()
     return HistoryService(
         FoodRepository(session), RatingRepository(session), HistoryRepository(session)
+    )
+
+
+def _build_personalized_service():
+    """按请求创建个性化推荐服务。"""
+    session = extensions.db_session()
+    return PersonalizedService(
+        FoodRepository(session),
+        RatingRepository(session),
+        FavoriteRepository(session),
+        HistoryRepository(session),
     )
 
 
@@ -136,6 +148,12 @@ def index():
     )
     total_pages = max(1, (result["total"] + PAGE_SIZE - 1) // PAGE_SIZE)
 
+    # 登录用户在首页展示个性化推荐
+    personalized = []
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload:
+        personalized = _build_personalized_service().recommend(payload["user_id"])
+
     # 标签链接保留除 tag 外的筛选条件；翻页链接保留全部条件
     without_tag = {k: v for k, v in filters.items() if k != "tag"}
     return render_template(
@@ -146,6 +164,7 @@ def index():
         categories=service.list_categories(),
         tags=service.list_tags(),
         filters=filters,
+        personalized=personalized,
         preserved_without_tag=_query_string(without_tag),
         preserved_all=_query_string(filters),
     )

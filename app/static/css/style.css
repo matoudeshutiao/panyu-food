@@ -713,6 +713,28 @@ main {
   text-align: left;
 }
 
+/* 个性化推荐 */
+.personal-block {
+  margin-bottom: 18px;
+}
+
+.personal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.personal-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.personal-tip {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* 今天吃什么 */
 .recommend-bar {
   display: flex;

@@ -3,6 +3,34 @@
 {% block title %}美食列表 · 番禺食光{% endblock %}
 
 {% block content %}
+{% if personalized %}
+<section class="personal-block">
+  <div class="personal-head">
+    <h2>为你推荐</h2>
+    <span class="personal-tip">根据你的收藏、评分与浏览历史</span>
+  </div>
+  <div class="grid">
+    {% for f in personalized %}
+    <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
+      <div class="card-head">
+        <h3>{{ f.name }}</h3>
+        {% if f.avg_rating %}
+        <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
+        {% else %}
+        <span class="rating empty">暂无评分</span>
+        {% endif %}
+      </div>
+      <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
+      <div class="card-tags">
+        {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+      </div>
+      <p class="distance">{{ f.reason }}</p>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <div class="recommend-bar">
   <button type="button" id="recommend-btn" class="recommend-btn"
           data-tag="{{ filters.tag or '' }}">🎲 今天吃什么</button>
