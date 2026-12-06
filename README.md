@@ -13,6 +13,7 @@ RESTful 接口、网页界面与单元测试。
 - 分类 / 标签字典接口
 - 用户注册、登录与 JWT 鉴权（密码哈希存储）
 - 一键推荐「今天吃什么」：按当前标签随机推荐一条上架美食，附推荐理由
+- 个性化推荐「为你推荐」：根据收藏、评分与浏览历史提取标签偏好，排除已评菜品后排序（需登录）
 - 评分与评论：登录后可评 1-5 星（重复提交即修改）、发表与删除评论
 - 收藏：收藏 / 取消收藏，以及「我的收藏」页面
 - 浏览历史：登录后访问详情自动记录，支持最近浏览与一键清空
@@ -54,6 +55,7 @@ panyu-food/
 │   ├── test_comment_service.py / test_comment_api.py      # 评分评论
 │   ├── test_favorite_service.py / test_favorite_api.py    # 收藏
 │   ├── test_history_service.py / test_history_api.py      # 浏览历史
+│   ├── test_personalized_service.py / test_personalized_api.py  # 个性化推荐
 │   ├── test_admin_service.py / test_admin_views.py        # 管理后台
 │   └── test_web_views.py      # 页面路由
 ├── run.py                     # 开发环境启动入口
@@ -118,7 +120,7 @@ python -m unittest discover -s tests -v
 
 | 路径 | 页面 | 功能 |
 |------|------|------|
-| `/` | 美食列表 | 卡片展示、搜索筛选、排序分页、「今天吃什么」随机推荐弹窗 |
+| `/` | 美食列表 | 卡片展示、搜索筛选、排序分页、「为你推荐」与「今天吃什么」随机推荐弹窗 |
 | `/foods/<id>` | 美食详情 | 价格评分、标签、营业信息、简介、评分与评论区、收藏按钮 |
 | `/favorites` | 我的收藏 | 收藏过的上架美食（需登录） |
 | `/history` | 浏览历史 | 最近浏览的美食（需登录），支持清空 |
@@ -248,6 +250,14 @@ GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
 }
 ```
 
+### GET /api/recommend/personalized
+
+个性化推荐，需要请求头 `Authorization: Bearer <token>`。参数 `limit` 默认 6、最大 20；
+用户没有任何收藏、评分或浏览记录时返回空列表。
+
+每个推荐项是美食摘要，并附带 `matched_tags`（命中的偏好标签）与 `reason`（推荐理由）。
+命中规则：收藏每个标签 +2，浏览 +1，评分按（分数 − 3）加权，最终得分再叠加平均分的一半。
+
 ### 评分与评论
 
 | 接口 | 方法 | 说明 |
@@ -323,5 +333,5 @@ SQLAlchemy ORM → SQLite
 ## 后续计划
 
 - 评论分页与敏感词过滤
-- 浏览历史与个性化推荐（基于评分与收藏数据）
+- 持续集成（GitHub Actions 每次推送自动运行测试）
 - 部署上线（使用环境变量覆盖 `PANYU_SECRET_KEY`）
