@@ -17,6 +17,7 @@ RESTful 接口、网页界面与单元测试。
 - 评分与评论：登录后可评 1-5 星（重复提交即修改）、发表与删除评论
 - 收藏：收藏 / 取消收藏，以及「我的收藏」页面
 - 浏览历史：登录后访问详情自动记录，支持最近浏览与一键清空
+- 饮食偏好：设置素食与忌口标签，推荐（个性化 + 今天吃什么）自动过滤（需登录）
 - 管理后台：数据统计、美食新增 / 编辑 / 上下架、评论隐藏 / 恢复 / 删除
 - 网页界面：列表、详情、登录注册、我的收藏、浏览历史、管理后台
 - 评分平均分通过评分模块接口获取（演示模块间接口调用）
@@ -31,7 +32,7 @@ panyu-food/
 │   ├── __init__.py            # 应用工厂：初始化数据库、注册蓝图
 │   ├── config.py              # 全局配置（SQLite 路径等）
 │   ├── extensions.py          # 数据库引擎与会话管理
-│   ├── models/                # 实体层：User、Food、Category、Tag、Rating、Comment、Favorite、History
+│   ├── models/                # 实体层：User、Food、Category、Tag、Rating、Comment、Favorite、History、UserPreference
 │   ├── repositories/          # 数据访问层：封装 SQL 查询
 │   ├── services/              # 业务逻辑层：美食、用户、推荐、评分评论、收藏、管理
 │   ├── api/                   # 接口层：美食、认证、推荐、评论、收藏
@@ -56,6 +57,7 @@ panyu-food/
 │   ├── test_favorite_service.py / test_favorite_api.py    # 收藏
 │   ├── test_history_service.py / test_history_api.py      # 浏览历史
 │   ├── test_personalized_service.py / test_personalized_api.py  # 个性化推荐
+│   ├── test_preference_service.py / test_preference_api.py      # 饮食偏好
 │   ├── test_admin_service.py / test_admin_views.py        # 管理后台
 │   └── test_web_views.py      # 页面路由
 ├── run.py                     # 开发环境启动入口
@@ -124,6 +126,7 @@ python -m unittest discover -s tests -v
 | `/foods/<id>` | 美食详情 | 价格评分、标签、营业信息、简介、评分与评论区、收藏按钮 |
 | `/favorites` | 我的收藏 | 收藏过的上架美食（需登录） |
 | `/history` | 浏览历史 | 最近浏览的美食（需登录），支持清空 |
+| `/settings` | 偏好设置 | 素食开关与忌口标签，保存后影响推荐结果（需登录） |
 | `/login` | 登录 | 登录成功后导航栏显示用户名 |
 | `/register` | 注册 | 用户名至少 3 字符，密码至少 6 字符 |
 | `/admin` | 管理后台 | 统计、美食新增/编辑/上下架、评论隐藏/恢复/删除（仅管理员） |
@@ -278,6 +281,15 @@ GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
 | `/api/user/favorites` | GET | 我的收藏列表，需登录 |
 
 错误码：3002 美食不存在或已下架、3003 尚未收藏。
+
+### 饮食偏好
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/user/preferences` | GET | 读取当前用户偏好，需登录 |
+| `/api/user/preferences` | PUT | 保存偏好：`{vegan: bool, avoid_tags: [标签名]}`，需登录 |
+
+登录用户调用 `/api/recommend` 时，服务端会读取偏好并过滤候选（素食要求带「可素」标签）。
 
 ### 浏览历史
 
