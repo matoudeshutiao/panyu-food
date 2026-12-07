@@ -1080,6 +1080,20 @@ main {
   font-size: 14px;
 }
 
+.check-tag.big {
+  font-size: 15px;
+  color: var(--text) !important;
+}
+
+.settings-tip {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: #a63c0b;
+  font-size: 14px;
+}
+
 .admin-table .inline-form {
   display: inline;
 }

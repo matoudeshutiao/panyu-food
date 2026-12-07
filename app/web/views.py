@@ -21,6 +21,7 @@ from app.repositories.comment_repository import CommentRepository
 from app.repositories.favorite_repository import FavoriteRepository
 from app.repositories.food_repository import FoodRepository
 from app.repositories.history_repository import HistoryRepository
+from app.repositories.preference_repository import PreferenceRepository
 from app.repositories.rating_repository import RatingRepository
 from app.repositories.user_repository import UserRepository
 from app.services.admin_service import AdminError, AdminService
@@ -29,6 +30,7 @@ from app.services.favorite_service import FavoriteError, FavoriteService
 from app.services.food_service import FoodService
 from app.services.history_service import HistoryError, HistoryService
 from app.services.personalized_service import PersonalizedService
+from app.services.preference_service import PreferenceError, PreferenceService
 from app.services.token_service import decode_token
 from app.services.user_service import UserError, UserService
 
@@ -87,7 +89,14 @@ def _build_personalized_service():
         RatingRepository(session),
         FavoriteRepository(session),
         HistoryRepository(session),
+        PreferenceRepository(session),
     )
+
+
+def _build_preference_service():
+    """按请求创建偏好服务。"""
+    session = extensions.db_session()
+    return PreferenceService(PreferenceRepository(session), FoodRepository(session))
 
 
 def _build_admin_service():
@@ -495,6 +504,46 @@ def clear_history():
         return redirect(url_for("web.login_page", next=url_for("web.history")))
     _build_history_service().clear(payload["user_id"])
     return redirect(url_for("web.history"))
+
+
+@web_bp.get("/settings")
+def settings():
+    """饮食偏好设置页，需要登录。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+    return render_template(
+        "settings.html",
+        prefs=_build_preference_service().get(payload["user_id"]),
+        tags=_build_food_service().list_tags(),
+        message=request.args.get("message"),
+        error=None,
+    )
+
+
+@web_bp.post("/settings")
+def settings_save():
+    """保存饮食偏好。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+
+    vegan = request.form.get("vegan") == "on"
+    avoid_tags = request.form.getlist("avoid_tags")
+    try:
+        _build_preference_service().update(payload["user_id"], vegan, avoid_tags)
+    except PreferenceError as error:
+        return (
+            render_template(
+                "settings.html",
+                prefs={"vegan": vegan, "avoid_tags": avoid_tags},
+                tags=_build_food_service().list_tags(),
+                message=None,
+                error=error.message,
+            ),
+            400,
+        )
+    return redirect(url_for("web.settings", message="偏好已保存"))
 
 
 @web_bp.get("/login")

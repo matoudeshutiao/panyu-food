@@ -130,6 +130,28 @@ class IntegrationFlowTest(unittest.TestCase):
         # 还原收藏状态，避免影响其他用例
         self.client.post(f"/foods/{self.food_id}/favorite/toggle")
 
+    def test_settings_page_saves_preferences(self):
+        """登录后可在设置页保存素食与忌口偏好。"""
+        self._login(self.client, "student")
+        resp = self.client.get("/settings")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("饮食偏好", resp.get_data(as_text=True))
+
+        resp = self.client.post(
+            "/settings", data={"vegan": "on", "avoid_tags": []}
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        from app.models import UserPreference
+
+        session = extensions.db_session()
+        try:
+            row = session.get(UserPreference, 1)
+            self.assertIsNotNone(row)
+            self.assertEqual(row.vegan, 1)
+        finally:
+            session.close()
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

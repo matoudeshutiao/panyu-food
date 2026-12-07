@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}偏好设置 · 番禺食光{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <h1>饮食偏好</h1>
+
+  {% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
+  {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
+  <p class="settings-tip">推荐（「为你推荐」和「今天吃什么」）会自动排除忌口菜品；开启素食后只推荐带「可素」标签的美食。</p>
+
+  <form class="food-form" method="post" action="{{ url_for('web.settings_save') }}">
+    <label class="check-tag big">
+      <input type="checkbox" name="vegan" {% if prefs.vegan %}checked{% endif %}>
+      素食：只推荐「可素」菜品
+    </label>
+
+    <div class="tag-options">
+      <span class="tag-label">忌口标签（推荐时排除）</span>
+      {% for t in tags %}
+      <label class="check-tag">
+        <input type="checkbox" name="avoid_tags" value="{{ t.name }}"
+               {% if t.name in prefs.avoid_tags %}checked{% endif %}>
+        {{ t.name }}
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit">保存偏好</button>
+      <a class="cancel" href="{{ url_for('web.index') }}">返回首页</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

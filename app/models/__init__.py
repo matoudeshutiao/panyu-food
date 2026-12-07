@@ -5,6 +5,7 @@ from app.models.comment import Comment
 from app.models.favorite import Favorite
 from app.models.food import Category, Food, Tag, food_tag
 from app.models.history import History
+from app.models.preference import UserPreference
 from app.models.rating import Rating
 from app.models.user import User
 
@@ -18,5 +19,6 @@ __all__ = [
     "Comment",
     "Favorite",
     "History",
+    "UserPreference",
     "User",
 ]
