@@ -72,8 +72,8 @@
     {% endif %}
   </section>
 
-  <section class="comments">
-    <h2>评论（{{ comments|length }}）</h2>
+  <section class="comments" id="comments">
+    <h2>评论（{{ comment_total }}）</h2>
 
     {% if current_user %}
     <form class="comment-form" method="post"
@@ -104,6 +104,22 @@
     </ul>
     {% else %}
     <p class="empty small">还没有评论，来做第一个吧。</p>
+    {% endif %}
+
+    {% if comment_total_pages > 1 %}
+    <nav class="pagination">
+      {% if comment_page > 1 %}
+      <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page-1) }}#comments">上一页</a>
+      {% else %}
+      <span class="disabled">上一页</span>
+      {% endif %}
+      <span class="page-info">第 {{ comment_page }} / {{ comment_total_pages }} 页</span>
+      {% if comment_page < comment_total_pages %}
+      <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page+1) }}#comments">下一页</a>
+      {% else %}
+      <span class="disabled">下一页</span>
+      {% endif %}
+    </nav>
     {% endif %}
   </section>
 </article>

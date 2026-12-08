@@ -152,6 +152,28 @@ class IntegrationFlowTest(unittest.TestCase):
         finally:
             session.close()
 
+    def test_detail_comment_pagination(self):
+        """评论超过 5 条时详情页出现分页链接。"""
+        self._login(self.client, "student")
+        try:
+            for index in range(6):
+                self.client.post(
+                    f"/foods/{self.food_id}/comments",
+                    data={"content": f"分页评论{index}"},
+                )
+            html = self.client.get(f"/foods/{self.food_id}").get_data(as_text=True)
+            self.assertIn("第 1 / 2 页", html)
+            self.assertIn("comment_page=2", html)
+        finally:
+            session = extensions.db_session()
+            try:
+                session.query(Comment).filter(
+                    Comment.content.like("分页评论%")
+                ).delete()
+                session.commit()
+            finally:
+                session.close()
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

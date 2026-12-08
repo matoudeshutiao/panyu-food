@@ -6,6 +6,11 @@ MIN_SCORE = 1
 MAX_SCORE = 5
 MIN_CONTENT_LENGTH = 1
 MAX_CONTENT_LENGTH = 500
+DEFAULT_COMMENT_PAGE_SIZE = 10
+MAX_COMMENT_PAGE_SIZE = 50
+
+# 演示用敏感词表：命中任意一个即拒绝发表
+SENSITIVE_WORDS = ("广告", "代购", "加微信", "色情", "赌博")
 
 
 class CommentError(Exception):
@@ -59,12 +64,14 @@ class CommentService:
         return rating.score if rating else None
 
     def add_comment(self, user_id, food_id, content):
-        """发表评论，内容长度 1-500 字符。"""
+        """发表评论，内容长度 1-500 字符，且不能包含敏感词。"""
         content = (content or "").strip()
         if len(content) < MIN_CONTENT_LENGTH:
             raise CommentError(2001, "评论内容不能为空")
         if len(content) > MAX_CONTENT_LENGTH:
             raise CommentError(2001, f"评论不能超过 {MAX_CONTENT_LENGTH} 个字符")
+        if self._contains_sensitive(content):
+            raise CommentError(2005, "评论包含敏感词，请修改后再提交")
 
         self._ensure_food_on_shelf(food_id)
 
@@ -72,10 +79,19 @@ class CommentService:
         self.comment_repo.save(comment)
         return self._to_dict(comment, self._username(user_id))
 
-    def list_comments(self, food_id):
-        """菜品下正常状态的评论，最新的在前。"""
-        rows = self.comment_repo.list_by_food(food_id)
-        return [self._to_dict(comment, username) for comment, username in rows]
+    def list_comments(self, food_id, page=1, size=DEFAULT_COMMENT_PAGE_SIZE):
+        """菜品下正常状态的评论分页，最新的在前。"""
+        page = max(1, int(page))
+        size = min(max(1, int(size)), MAX_COMMENT_PAGE_SIZE)
+        rows = self.comment_repo.list_by_food(
+            food_id, offset=(page - 1) * size, limit=size
+        )
+        return {
+            "page": page,
+            "size": size,
+            "total": self.comment_repo.count_by_food(food_id),
+            "list": [self._to_dict(comment, username) for comment, username in rows],
+        }
 
     def delete_comment(self, user_id, role, comment_id):
         """删除评论：本人或管理员可删。"""
@@ -92,6 +108,11 @@ class CommentService:
         if food is None or food.status != 1:
             raise CommentError(2002, "美食不存在或已下架")
         return food
+
+    @staticmethod
+    def _contains_sensitive(content):
+        """是否包含敏感词（简单子串匹配）。"""
+        return any(word in content for word in SENSITIVE_WORDS)
 
     def _username(self, user_id):
         user = self.user_repo.find_by_id(user_id)

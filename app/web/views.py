@@ -203,10 +203,18 @@ def food_detail(food_id):
         if payload
         else False
     )
+
+    # 详情页评论每页 5 条
+    comment_page = _positive_int("comment_page") or 1
+    comment_result = service.list_comments(food_id, page=comment_page, size=5)
+    comment_total_pages = max(1, (comment_result["total"] + 4) // 5)
     return render_template(
         "food_detail.html",
         food=detail,
-        comments=service.list_comments(food_id),
+        comments=comment_result["list"],
+        comment_total=comment_result["total"],
+        comment_page=comment_page,
+        comment_total_pages=comment_total_pages,
         my_rating=my_rating,
         is_favorite=is_favorite,
         message=request.args.get("message"),

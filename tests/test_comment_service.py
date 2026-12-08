@@ -110,16 +110,43 @@ class CommentServiceTest(unittest.TestCase):
         )
         self.session.commit()
 
-        comments = self.service.list_comments(self.food.food_id)
-        self.assertEqual(len(comments), 1)
-        self.assertEqual(comments[0]["content"], "好吃")
+        result = self.service.list_comments(self.food.food_id)
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["list"][0]["content"], "好吃")
+
+    def test_list_comments_pagination(self):
+        for index in range(7):
+            self.service.add_comment(
+                self.alice.user_id, self.food.food_id, f"评论{index}"
+            )
+
+        first = self.service.list_comments(self.food.food_id, page=1, size=3)
+        self.assertEqual(first["total"], 7)
+        self.assertEqual(len(first["list"]), 3)
+        self.assertEqual(first["list"][0]["content"], "评论6")  # 最新在前
+
+        third = self.service.list_comments(self.food.food_id, page=3, size=3)
+        self.assertEqual(len(third["list"]), 1)
+
+        capped = self.service.list_comments(self.food.food_id, page=1, size=999)
+        self.assertEqual(capped["size"], 50)
+
+    def test_add_comment_with_sensitive_word(self):
+        for content in ("这是广告，别信", "加微信领券"):
+            with self.assertRaises(CommentError) as ctx:
+                self.service.add_comment(
+                    self.alice.user_id, self.food.food_id, content
+                )
+            self.assertEqual(ctx.exception.code, 2005)
 
     def test_delete_own_comment(self):
         comment = self.service.add_comment(
             self.alice.user_id, self.food.food_id, "待删除"
         )
         self.service.delete_comment(self.alice.user_id, 0, comment["comment_id"])
-        self.assertEqual(self.service.list_comments(self.food.food_id), [])
+        result = self.service.list_comments(self.food.food_id)
+        self.assertEqual(result["list"], [])
+        self.assertEqual(result["total"], 0)
 
     def test_delete_others_comment_forbidden(self):
         comment = self.service.add_comment(
@@ -134,7 +161,7 @@ class CommentServiceTest(unittest.TestCase):
             self.alice.user_id, self.food.food_id, "alice 的评论"
         )
         self.service.delete_comment(self.admin.user_id, 1, comment["comment_id"])
-        self.assertEqual(self.service.list_comments(self.food.food_id), [])
+        self.assertEqual(self.service.list_comments(self.food.food_id)["list"], [])
 
     def test_delete_missing_comment(self):
         with self.assertRaises(CommentError) as ctx:

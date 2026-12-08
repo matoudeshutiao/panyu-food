@@ -13,7 +13,7 @@ from app.services.comment_service import CommentError, CommentService
 comment_bp = Blueprint("comment", __name__, url_prefix="/api")
 
 # 业务错误码 → HTTP 状态码
-ERROR_STATUS = {2001: 400, 2002: 404, 2003: 404, 2004: 403}
+ERROR_STATUS = {2001: 400, 2002: 404, 2003: 404, 2004: 403, 2005: 400}
 
 
 def _build_service():
@@ -49,9 +49,11 @@ def submit_rating(food_id):
 
 @comment_bp.get("/foods/<int:food_id>/comments")
 def list_comments(food_id):
-    """菜品评论列表（只返回正常状态）。"""
-    comments = _build_service().list_comments(food_id)
-    return jsonify({"code": 0, "message": "ok", "data": comments})
+    """菜品评论分页列表（只返回正常状态）。"""
+    page = request.args.get("page", 1, type=int)
+    size = request.args.get("size", 10, type=int)
+    data = _build_service().list_comments(food_id, page=page, size=size)
+    return jsonify({"code": 0, "message": "ok", "data": data})
 
 
 @comment_bp.post("/foods/<int:food_id>/comments")

@@ -112,11 +112,24 @@ class CommentApiTest(unittest.TestCase):
         )
         self.assertEqual(resp.status_code, 201)
 
-        # 评论列表公开访问
+        # 评论列表公开访问（分页结构）
         resp = self.client.get(f"/api/foods/{self.food_id}/comments")
         self.assertEqual(resp.status_code, 200)
-        contents = [c["content"] for c in resp.get_json()["data"]]
+        data = resp.get_json()["data"]
+        self.assertEqual(data["page"], 1)
+        self.assertGreaterEqual(data["total"], 1)
+        contents = [c["content"] for c in data["list"]]
         self.assertIn("汤头很鲜", contents)
+
+    def test_sensitive_comment_rejected(self):
+        token = self._login("commenter2")
+        resp = self.client.post(
+            f"/api/foods/{self.food_id}/comments",
+            json={"content": "加微信领优惠券"},
+            headers=self._auth(token),
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["code"], 2005)
 
     def test_delete_others_comment_forbidden(self):
         owner = self._login("owner1")
