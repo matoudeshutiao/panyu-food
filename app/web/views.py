@@ -3,10 +3,14 @@
 
 页面直接调用业务层获取数据，与接口层共用同一套 Service。
 """
+import csv
+import io
+from datetime import date
 from urllib.parse import urlencode
 
 from flask import (
     Blueprint,
+    Response,
     abort,
     make_response,
     redirect,
@@ -448,6 +452,38 @@ def admin_food_update(food_id):
             400,
         )
     return redirect(url_for("web.admin_home", message="美食信息已更新"))
+
+
+def _csv_response(rows, filename):
+    """把二维数据转成带 BOM 的 CSV 下载响应（Excel 可直接打开）。"""
+    buffer = io.StringIO()
+    csv.writer(buffer).writerows(rows)
+    data = buffer.getvalue().encode("utf-8-sig")
+    return Response(
+        data,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@web_bp.get("/admin/export/foods.csv")
+def admin_export_foods():
+    """导出美食 CSV。"""
+    _, response = _require_admin()
+    if response:
+        return response
+    rows = _build_admin_service().export_foods()
+    return _csv_response(rows, f"foods_{date.today():%Y%m%d}.csv")
+
+
+@web_bp.get("/admin/export/comments.csv")
+def admin_export_comments():
+    """导出评论 CSV。"""
+    _, response = _require_admin()
+    if response:
+        return response
+    rows = _build_admin_service().export_comments()
+    return _csv_response(rows, f"comments_{date.today():%Y%m%d}.csv")
 
 
 @web_bp.post("/admin/foods/<int:food_id>/toggle")

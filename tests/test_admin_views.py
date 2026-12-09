@@ -202,6 +202,31 @@ class AdminViewsTest(unittest.TestCase):
         finally:
             session.close()
 
+    def test_export_foods_csv(self):
+        self._login("admin")
+        resp = self.client.get("/admin/export/foods.csv")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/csv", resp.content_type)
+        self.assertIn("attachment", resp.headers["Content-Disposition"])
+        text = resp.get_data(as_text=True)
+        self.assertIn("名称", text)
+        self.assertIn("测试拉面", text)
+
+    def test_export_comments_csv(self):
+        self._login("admin")
+        resp = self.client.get("/admin/export/comments.csv")
+        self.assertEqual(resp.status_code, 200)
+        text = resp.get_data(as_text=True)
+        self.assertIn("用户", text)
+        self.assertIn("测试评论", text)
+
+    def test_export_requires_admin(self):
+        resp = self.client.get("/admin/export/foods.csv")
+        self.assertEqual(resp.status_code, 302)
+        self._login("student")
+        resp = self.client.get("/admin/export/foods.csv")
+        self.assertEqual(resp.status_code, 403)
+
     def test_admin_hide_comment(self):
         self._login("admin")
         resp = self.client.post(

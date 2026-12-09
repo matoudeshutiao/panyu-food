@@ -186,6 +186,46 @@ class AdminService:
         except (TypeError, ValueError):
             raise AdminError(4002, f"{label}必须是数字")
 
+    def export_foods(self):
+        """导出美食表：二维列表，第一行为表头。"""
+        rows = [
+            ["ID", "名称", "分类", "最低价", "最高价", "口味", "营业时间", "位置", "距离（米）", "状态"]
+        ]
+        for food in self.food_repo.find_all_admin():
+            rows.append(
+                [
+                    food.food_id,
+                    food.name,
+                    food.category.name if food.category else "",
+                    float(food.price_min),
+                    float(food.price_max),
+                    food.taste or "",
+                    food.business_hours or "",
+                    food.location or "",
+                    float(food.distance) if food.distance is not None else "",
+                    "上架" if food.status == 1 else "下架",
+                ]
+            )
+        return rows
+
+    def export_comments(self):
+        """导出评论表：二维列表，第一行为表头（含已隐藏评论）。"""
+        rows = [["ID", "用户", "菜品", "内容", "状态", "时间"]]
+        for comment, username, food_name in self.comment_repo.list_all():
+            rows.append(
+                [
+                    comment.comment_id,
+                    username,
+                    food_name,
+                    comment.content,
+                    "正常" if comment.status == 1 else "已隐藏",
+                    comment.created_at.strftime("%Y-%m-%d %H:%M")
+                    if comment.created_at
+                    else "",
+                ]
+            )
+        return rows
+
     def list_comments(self):
         """全部评论（含已隐藏），附带用户名与菜品名。"""
         return [

@@ -5,7 +5,11 @@
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">管理后台</h1>
-  <a class="primary-link" href="{{ url_for('web.admin_food_new') }}">+ 新增美食</a>
+  <div class="page-actions">
+    <a class="export-btn" href="{{ url_for('web.admin_export_foods') }}">导出美食 CSV</a>
+    <a class="export-btn" href="{{ url_for('web.admin_export_comments') }}">导出评论 CSV</a>
+    <a class="primary-link" href="{{ url_for('web.admin_food_new') }}">+ 新增美食</a>
+  </div>
 </div>
 
 {% if message %}<p class="flash ok">{{ message }}</p>{% endif %}

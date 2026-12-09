@@ -184,6 +184,22 @@ class AdminServiceTest(unittest.TestCase):
             self.service.update_food(9999, self._food_data())
         self.assertEqual(ctx.exception.code, 4004)
 
+    def test_export_foods_rows(self):
+        rows = self.service.export_foods()
+        self.assertEqual(rows[0][:2], ["ID", "名称"])
+        self.assertEqual(len(rows), 3)  # 表头 + 2 条美食
+        statuses = {row[1]: row[-1] for row in rows[1:]}
+        self.assertEqual(statuses["牛肉粿条"], "上架")
+        self.assertEqual(statuses["下架面食"], "下架")
+
+    def test_export_comments_rows(self):
+        rows = self.service.export_comments()
+        self.assertEqual(rows[0][:3], ["ID", "用户", "菜品"])
+        self.assertEqual(len(rows), 3)  # 表头 + 2 条评论
+        statuses = {row[3]: row[4] for row in rows[1:]}
+        self.assertEqual(statuses["好吃"], "正常")
+        self.assertEqual(statuses["广告内容"], "已隐藏")
+
     def test_list_comments_includes_hidden_and_names(self):
         comments = self.service.list_comments()
         self.assertEqual(len(comments), 2)
