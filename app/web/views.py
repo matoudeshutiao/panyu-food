@@ -208,6 +208,8 @@ def food_detail(food_id):
         else False
     )
 
+    related = _build_food_service().list_related(food_id)
+
     # 详情页评论每页 5 条
     comment_page = _positive_int("comment_page") or 1
     comment_result = service.list_comments(food_id, page=comment_page, size=5)
@@ -219,6 +221,7 @@ def food_detail(food_id):
         comment_total=comment_result["total"],
         comment_page=comment_page,
         comment_total_pages=comment_total_pages,
+        related=related,
         my_rating=my_rating,
         is_favorite=is_favorite,
         message=request.args.get("message"),

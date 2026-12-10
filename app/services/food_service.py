@@ -77,6 +77,31 @@ class FoodService:
         )
         return summary
 
+    def list_related(self, food_id, limit=4):
+        """相关推荐：同分类、共同标签越多越靠前，最多 limit 条。"""
+        food = self.food_repo.find_by_id(food_id)
+        if food is None or food.status != 1:
+            return []
+
+        candidates, _ = self.food_repo.find_by_conditions(page=1, size=50)
+        candidates = [item for item in candidates if item.food_id != food.food_id]
+        score_map = self.rating_repo.avg_scores_for(
+            [item.food_id for item in candidates]
+        )
+        tag_names = {tag.name for tag in food.tags}
+
+        def rank(item):
+            shared = len(tag_names & {tag.name for tag in item.tags})
+            same_category = 1 if item.category_id == food.category_id else 0
+            avg = score_map.get(item.food_id, 0.0)
+            return (same_category * 2 + shared, avg, -item.food_id)
+
+        candidates.sort(key=rank, reverse=True)
+        return [
+            self._to_summary(item, score_map.get(item.food_id, 0.0))
+            for item in candidates[:limit]
+        ]
+
     def list_categories(self):
         """返回全部分类。"""
         return [

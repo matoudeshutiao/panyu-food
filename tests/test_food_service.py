@@ -156,6 +156,20 @@ class FoodServiceTest(unittest.TestCase):
         """已下架美食不返回详情。"""
         self.assertIsNone(self.service.get_detail(self.food_ids[4]))
 
+    def test_list_related_ranks_same_category_first(self):
+        """相关推荐排除自身，同分类优先。"""
+        related = self.service.list_related(self.food_ids[0])
+        ids = [item["food_id"] for item in related]
+        self.assertNotIn(self.food_ids[0], ids)
+        self.assertLessEqual(len(related), 4)
+        self.assertEqual(related[0]["name"], "重庆小面")
+
+    def test_list_related_limit(self):
+        self.assertEqual(len(self.service.list_related(self.food_ids[0], limit=1)), 1)
+
+    def test_list_related_offline_returns_empty(self):
+        self.assertEqual(self.service.list_related(self.food_ids[4]), [])
+
     def test_list_categories_and_tags(self):
         """分类与标签接口返回完整数据。"""
         self.assertEqual(len(self.service.list_categories()), 3)

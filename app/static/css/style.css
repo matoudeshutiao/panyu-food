@@ -528,6 +528,18 @@ main {
   color: #b45309;
 }
 
+/* 相关推荐 */
+.related {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.related h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
 /* 评分与评论 */
 .flash {
   margin: 0 0 14px;
