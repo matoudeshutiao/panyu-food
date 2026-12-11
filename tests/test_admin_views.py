@@ -101,6 +101,8 @@ class AdminViewsTest(unittest.TestCase):
         self.assertIn("管理后台", html)
         self.assertIn("美食管理", html)
         self.assertIn("测试拉面", html)
+        self.assertIn("分类分布", html)
+        self.assertIn("评分排行", html)
 
     def test_admin_toggle_food(self):
         self._login("admin")

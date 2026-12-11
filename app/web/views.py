@@ -107,7 +107,10 @@ def _build_admin_service():
     """按请求创建管理端服务。"""
     session = extensions.db_session()
     return AdminService(
-        FoodRepository(session), UserRepository(session), CommentRepository(session)
+        FoodRepository(session),
+        UserRepository(session),
+        CommentRepository(session),
+        RatingRepository(session),
     )
 
 
@@ -338,6 +341,7 @@ def admin_home():
     return render_template(
         "admin.html",
         overview=service.overview(),
+        charts=service.charts(),
         foods=service.list_foods(),
         comments=service.list_comments(),
         message=request.args.get("message"),

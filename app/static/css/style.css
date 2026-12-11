@@ -924,6 +924,63 @@ main {
   overflow-x: auto;
 }
 
+/* 统计图表 */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.chart h3 {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chart-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.chart-label {
+  width: 96px;
+  flex-shrink: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-track {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f2f4;
+}
+
+.chart-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.chart-bar.alt {
+  background: #f59e0b;
+}
+
+.chart-value {
+  width: 36px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+
 .admin-table {
   width: 100%;
   border-collapse: collapse;

@@ -6,9 +6,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.models import Base, Category, Comment, Food, Tag, User
+from app.models import Base, Category, Comment, Food, Rating, Tag, User
 from app.repositories.comment_repository import CommentRepository
 from app.repositories.food_repository import FoodRepository
+from app.repositories.rating_repository import RatingRepository
 from app.repositories.user_repository import UserRepository
 from app.services.admin_service import AdminError, AdminService
 
@@ -63,12 +64,17 @@ class AdminServiceTest(unittest.TestCase):
             status=0,
         )
         self.session.add_all([self.visible, self.hidden])
+        self.session.add_all([
+            Rating(user_id=99, food_id=self.online.food_id, score=5),
+            Rating(user_id=98, food_id=self.online.food_id, score=4),
+        ])
         self.session.commit()
 
         self.service = AdminService(
             FoodRepository(self.session),
             UserRepository(self.session),
             CommentRepository(self.session),
+            RatingRepository(self.session),
         )
 
     def tearDown(self):
@@ -183,6 +189,17 @@ class AdminServiceTest(unittest.TestCase):
         with self.assertRaises(AdminError) as ctx:
             self.service.update_food(9999, self._food_data())
         self.assertEqual(ctx.exception.code, 4004)
+
+    def test_charts(self):
+        charts = self.service.charts()
+        self.assertEqual(charts["categories"][0]["name"], "面食")
+        self.assertEqual(charts["categories"][0]["count"], 2)
+        self.assertEqual(charts["categories"][0]["percent"], 100)
+
+        top = charts["top_rated"]
+        self.assertEqual(len(top), 1)  # 下架菜品不参与排行
+        self.assertEqual(top[0]["name"], "牛肉粿条")
+        self.assertEqual(top[0]["avg"], 4.5)
 
     def test_export_foods_rows(self):
         rows = self.service.export_foods()

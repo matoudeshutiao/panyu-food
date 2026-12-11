@@ -39,6 +39,37 @@
 </div>
 
 <section class="admin-panel">
+  <h2>数据概览</h2>
+  <div class="charts">
+    <div class="chart">
+      <h3>分类分布</h3>
+      {% for c in charts.categories %}
+      <div class="chart-row">
+        <span class="chart-label">{{ c.name }}</span>
+        <div class="chart-track"><div class="chart-bar" style="width: {{ c.percent }}%"></div></div>
+        <span class="chart-value">{{ c.count }}</span>
+      </div>
+      {% else %}
+      <p class="empty small">暂无数据</p>
+      {% endfor %}
+    </div>
+
+    <div class="chart">
+      <h3>评分排行</h3>
+      {% for r in charts.top_rated %}
+      <div class="chart-row">
+        <span class="chart-label">{{ r.name }}</span>
+        <div class="chart-track"><div class="chart-bar alt" style="width: {{ r.percent }}%"></div></div>
+        <span class="chart-value">{{ '%.1f'|format(r.avg) }}</span>
+      </div>
+      {% else %}
+      <p class="empty small">暂无评分数据</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="admin-panel">
   <h2>美食管理</h2>
   <div class="table-wrap">
     <table class="admin-table">

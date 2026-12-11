@@ -22,10 +22,11 @@ class AdminError(Exception):
 class AdminService:
     """管理员操作用的服务。"""
 
-    def __init__(self, food_repo, user_repo, comment_repo):
+    def __init__(self, food_repo, user_repo, comment_repo, rating_repo=None):
         self.food_repo = food_repo
         self.user_repo = user_repo
         self.comment_repo = comment_repo
+        self.rating_repo = rating_repo
 
     def overview(self):
         """首页统计。"""
@@ -185,6 +186,43 @@ class AdminService:
             return float(value)
         except (TypeError, ValueError):
             raise AdminError(4002, f"{label}必须是数字")
+
+    def charts(self):
+        """管理端图表数据：分类分布与评分排行（百分比用于画条形图）。"""
+        foods = self.food_repo.find_all_admin()
+
+        counts = {}
+        for food in foods:
+            name = food.category.name if food.category else "未分类"
+            counts[name] = counts.get(name, 0) + 1
+        max_count = max(counts.values()) if counts else 1
+        categories = [
+            {
+                "name": name,
+                "count": count,
+                "percent": round(count * 100 / max_count),
+            }
+            for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        ]
+
+        top_rated = []
+        if self.rating_repo is not None:
+            online = [food for food in foods if food.status == 1]
+            score_map = self.rating_repo.avg_scores_for(
+                [food.food_id for food in online]
+            )
+            rated = [
+                (score_map.get(food.food_id, 0.0), food)
+                for food in online
+                if score_map.get(food.food_id, 0.0) > 0
+            ]
+            rated.sort(key=lambda item: (-item[0], item[1].food_id))
+            top_rated = [
+                {"name": food.name, "avg": score, "percent": round(score * 20)}
+                for score, food in rated[:5]
+            ]
+
+        return {"categories": categories, "top_rated": top_rated}
 
     def export_foods(self):
         """导出美食表：二维列表，第一行为表头。"""
