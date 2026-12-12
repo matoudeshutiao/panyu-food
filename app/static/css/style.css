@@ -308,6 +308,13 @@ main {
   font-weight: 600;
 }
 
+.card-head h3 mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #ffe58f;
+  color: inherit;
+}
+
 .rating {
   color: var(--accent);
   font-weight: 600;

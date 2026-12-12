@@ -86,6 +86,18 @@ class WebViewsTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("没有找到符合条件的美食", resp.get_data(as_text=True))
 
+    def test_index_keyword_highlight(self):
+        """搜索关键词在结果标题中高亮，且做了 HTML 转义。"""
+        html = self.client.get("/?keyword=拉面").get_data(as_text=True)
+        self.assertIn("<mark>拉面</mark>", html)
+
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn("<mark>", html)
+
+        # 关键词里的 HTML 特殊字符不应注入
+        html = self.client.get("/?keyword=<script>").get_data(as_text=True)
+        self.assertNotIn("<script>", html)
+
     def test_detail_ok(self):
         resp = self.client.get("/foods/1")
         self.assertEqual(resp.status_code, 200)

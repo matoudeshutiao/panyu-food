@@ -5,8 +5,11 @@
 """
 import csv
 import io
+import re
 from datetime import date
 from urllib.parse import urlencode
+
+from markupsafe import Markup, escape
 
 from flask import (
     Blueprint,
@@ -123,6 +126,18 @@ def _positive_int(name):
 def _query_string(params):
     """把非空参数拼成查询串，用于模板中保留筛选条件。"""
     return urlencode({k: v for k, v in params.items() if v not in (None, "")})
+
+
+@web_bp.app_template_filter("highlight")
+def highlight(text, keyword):
+    """把文本中命中的关键词包上 <mark>，先转义再替换避免注入。"""
+    if not keyword:
+        return text
+    escaped_text = str(escape(text))
+    pattern = re.escape(str(escape(keyword)))
+    return Markup(
+        re.sub(f"({pattern})", r"<mark>\1</mark>", escaped_text, flags=re.IGNORECASE)
+    )
 
 
 @web_bp.app_context_processor

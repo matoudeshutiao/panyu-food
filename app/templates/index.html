@@ -80,7 +80,7 @@
   {% for f in result.list %}
   <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
     <div class="card-head">
-      <h3>{{ f.name }}</h3>
+      <h3>{{ f.name|highlight(filters.keyword) }}</h3>
       {% if f.avg_rating %}
       <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
       {% else %}
