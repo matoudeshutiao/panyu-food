@@ -174,6 +174,20 @@ class IntegrationFlowTest(unittest.TestCase):
             finally:
                 session.close()
 
+    def test_change_password_wrong_old_shows_error(self):
+        """页面修改密码：原密码错误时提示且不修改。"""
+        self._login(self.client, "student")
+        resp = self.client.post(
+            "/settings/password",
+            data={
+                "old_password": "wrong",
+                "new_password": "654321",
+                "confirm": "654321",
+            },
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("原密码错误", resp.get_data(as_text=True))
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

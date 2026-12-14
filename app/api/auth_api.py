@@ -41,6 +41,23 @@ def login():
     return jsonify({"code": 0, "message": "ok", "data": data})
 
 
+@auth_bp.put("/user/password")
+@login_required
+def change_password():
+    """修改当前登录用户的密码。"""
+    payload = request.get_json(silent=True) or {}
+    try:
+        _build_service().change_password(
+            request.user_id,
+            payload.get("old_password"),
+            payload.get("new_password"),
+        )
+    except UserError as error:
+        status = 404 if error.code == 1004 else 400
+        return jsonify({"code": error.code, "message": error.message, "data": None}), status
+    return jsonify({"code": 0, "message": "ok", "data": None})
+
+
 @auth_bp.get("/user/profile")
 @login_required
 def profile():

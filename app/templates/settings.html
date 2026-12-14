@@ -34,4 +34,26 @@
     </div>
   </form>
 </div>
+
+<div class="form-card">
+  <h1>修改密码</h1>
+
+  {% if pwd_message %}<p class="flash ok">{{ pwd_message }}</p>{% endif %}
+  {% if pwd_error %}<p class="flash bad">{{ pwd_error }}</p>{% endif %}
+
+  <form class="food-form" method="post" action="{{ url_for('web.settings_password') }}">
+    <label>原密码
+      <input type="password" name="old_password" required>
+    </label>
+    <label>新密码（至少 6 位）
+      <input type="password" name="new_password" minlength="6" required>
+    </label>
+    <label>确认新密码
+      <input type="password" name="confirm" minlength="6" required>
+    </label>
+    <div class="form-actions">
+      <button type="submit">修改密码</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

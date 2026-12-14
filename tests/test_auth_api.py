@@ -72,6 +72,49 @@ class AuthApiTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json()["code"], 1004)
 
+    def test_change_password_flow(self):
+        self.client.post(
+            "/api/auth/register", json={"username": "user5", "password": "123456"}
+        )
+        resp = self.client.post(
+            "/api/auth/login", json={"username": "user5", "password": "123456"}
+        )
+        token = resp.get_json()["data"]["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        resp = self.client.put(
+            "/api/user/password",
+            json={"old_password": "123456", "new_password": "654321"},
+            headers=headers,
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        resp = self.client.post(
+            "/api/auth/login", json={"username": "user5", "password": "654321"}
+        )
+        self.assertEqual(resp.status_code, 200)
+
+    def test_change_password_wrong_old(self):
+        self.client.post(
+            "/api/auth/register", json={"username": "user6", "password": "123456"}
+        )
+        resp = self.client.post(
+            "/api/auth/login", json={"username": "user6", "password": "123456"}
+        )
+        token = resp.get_json()["data"]["token"]
+
+        resp = self.client.put(
+            "/api/user/password",
+            json={"old_password": "wrong", "new_password": "654321"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["code"], 1003)
+
+    def test_change_password_requires_login(self):
+        resp = self.client.put("/api/user/password", json={})
+        self.assertEqual(resp.status_code, 401)
+
     def test_register_short_password(self):
         resp = self.client.post(
             "/api/auth/register", json={"username": "user4", "password": "1"}

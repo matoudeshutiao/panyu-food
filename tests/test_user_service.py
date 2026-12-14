@@ -65,6 +65,27 @@ class UserServiceTest(unittest.TestCase):
             self.service.login("alice", "wrong")
         self.assertEqual(ctx.exception.code, 1003)
 
+    def test_change_password_success(self):
+        created = self.service.register("alice", "123456")
+        self.service.change_password(created["user_id"], "123456", "654321")
+        with self.assertRaises(UserError) as ctx:
+            self.service.login("alice", "123456")
+        self.assertEqual(ctx.exception.code, 1003)
+        data = self.service.login("alice", "654321")
+        self.assertIn("token", data)
+
+    def test_change_password_wrong_old(self):
+        created = self.service.register("alice", "123456")
+        with self.assertRaises(UserError) as ctx:
+            self.service.change_password(created["user_id"], "wrong", "654321")
+        self.assertEqual(ctx.exception.code, 1003)
+
+    def test_change_password_short_new(self):
+        created = self.service.register("alice", "123456")
+        with self.assertRaises(UserError) as ctx:
+            self.service.change_password(created["user_id"], "123456", "1")
+        self.assertEqual(ctx.exception.code, 1001)
+
     def test_get_profile(self):
         created = self.service.register("alice", "123456")
         profile = self.service.get_profile(created["user_id"])

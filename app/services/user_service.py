@@ -57,6 +57,21 @@ class UserService:
         token = create_token(user.user_id, user.username, user.role)
         return {"token": token, "user": self._to_dict(user)}
 
+    def change_password(self, user_id, old_password, new_password):
+        """修改密码：校验原密码与新密码长度。"""
+        user = self.user_repo.find_by_id(user_id)
+        if user is None:
+            raise UserError(1004, "用户不存在")
+        if not check_password_hash(user.password, old_password or ""):
+            raise UserError(1003, "原密码错误")
+
+        new_password = new_password or ""
+        if len(new_password) < MIN_PASSWORD_LENGTH:
+            raise UserError(1001, f"新密码至少 {MIN_PASSWORD_LENGTH} 个字符")
+
+        user.password = generate_password_hash(new_password)
+        self.user_repo.save(user)
+
     def get_profile(self, user_id):
         """查询用户信息。"""
         user = self.user_repo.find_by_id(user_id)

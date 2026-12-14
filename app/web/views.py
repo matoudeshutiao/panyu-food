@@ -572,19 +572,52 @@ def clear_history():
     return redirect(url_for("web.history"))
 
 
-@web_bp.get("/settings")
-def settings():
-    """饮食偏好设置页，需要登录。"""
-    payload = decode_token(request.cookies.get(COOKIE_NAME))
-    if payload is None:
-        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+def _render_settings(payload, message=None, error=None, pwd_message=None, pwd_error=None):
+    """渲染设置页（偏好与密码两个表单共用）。"""
     return render_template(
         "settings.html",
         prefs=_build_preference_service().get(payload["user_id"]),
         tags=_build_food_service().list_tags(),
-        message=request.args.get("message"),
-        error=None,
+        message=message,
+        error=error,
+        pwd_message=pwd_message,
+        pwd_error=pwd_error,
     )
+
+
+@web_bp.get("/settings")
+def settings():
+    """设置页（饮食偏好 + 修改密码），需要登录。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+    return _render_settings(
+        payload,
+        message=request.args.get("message"),
+        pwd_message=request.args.get("pwd_message"),
+    )
+
+
+@web_bp.post("/settings/password")
+def settings_password():
+    """修改密码表单。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+
+    old_password = request.form.get("old_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm = request.form.get("confirm", "")
+    if new_password != confirm:
+        return _render_settings(payload, pwd_error="两次输入的新密码不一致"), 400
+
+    try:
+        _build_user_service().change_password(
+            payload["user_id"], old_password, new_password
+        )
+    except UserError as error:
+        return _render_settings(payload, pwd_error=error.message), 400
+    return redirect(url_for("web.settings", pwd_message="密码已修改"))
 
 
 @web_bp.post("/settings")
