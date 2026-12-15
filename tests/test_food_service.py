@@ -134,6 +134,14 @@ class FoodServiceTest(unittest.TestCase):
         prices = [item["price_min"] for item in result["list"]]
         self.assertEqual(prices, sorted(prices))
 
+    def test_sort_by_rating_desc(self):
+        """按平均分从高到低排序，无评分的排最后。"""
+        result = self.service.list_foods(sort="rating_desc")
+        names = [item["name"] for item in result["list"]]
+        self.assertEqual(names[0], "牛肉粿条")   # 4.5
+        self.assertEqual(names[1], "重庆小面")   # 4.0
+        self.assertIn(names[-1], ("黄焖鸡米饭", "柠檬茶"))
+
     def test_avg_rating_in_list(self):
         """列表返回的平均分由评分模块提供。"""
         result = self.service.list_foods(keyword="粿条")

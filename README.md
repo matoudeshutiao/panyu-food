@@ -168,7 +168,7 @@ python -m unittest discover -s tests -v
 | keyword | string | 否 | 名称关键词 |
 | price_min | float | 否 | 价格下限 |
 | price_max | float | 否 | 价格上限 |
-| sort | string | 否 | `price_asc` / `distance_asc` |
+| sort | string | 否 | `price_asc` / `distance_asc` / `rating_desc` |
 
 请求示例：
 

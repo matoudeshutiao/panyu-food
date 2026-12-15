@@ -58,6 +58,7 @@
     <option value="">默认排序</option>
     <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
     <option value="distance_asc" {% if filters.sort == 'distance_asc' %}selected{% endif %}>距离最近</option>
+    <option value="rating_desc" {% if filters.sort == 'rating_desc' %}selected{% endif %}>评分从高到低</option>
   </select>
   <button type="submit">筛选</button>
   <a class="reset" href="{{ url_for('web.index') }}">重置</a>

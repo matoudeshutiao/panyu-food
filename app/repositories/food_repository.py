@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """美食数据访问层：负责构造查询条件并访问数据库。"""
-from app.models import Category, Food, Tag
+from sqlalchemy import func
+
+from app.models import Category, Food, Rating, Tag
 from app.repositories.base_repository import BaseRepository
 
 
@@ -46,6 +48,16 @@ class FoodRepository(BaseRepository):
             query = query.order_by(Food.price_min.asc())
         elif sort == "distance_asc":
             query = query.order_by(Food.distance.asc())
+        elif sort == "rating_desc":
+            avg_score = (
+                self.session.query(func.avg(Rating.score))
+                .filter(Rating.food_id == Food.food_id)
+                .correlate(Food)
+                .scalar_subquery()
+            )
+            query = query.order_by(
+                func.coalesce(avg_score, 0).desc(), Food.food_id.asc()
+            )
         else:
             query = query.order_by(Food.food_id.asc())
 
