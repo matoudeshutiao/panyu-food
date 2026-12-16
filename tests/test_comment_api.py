@@ -121,6 +121,21 @@ class CommentApiTest(unittest.TestCase):
         contents = [c["content"] for c in data["list"]]
         self.assertIn("汤头很鲜", contents)
 
+    def test_my_comments_api(self):
+        token = self._login("commenter3")
+        self.client.post(
+            f"/api/foods/{self.food_id}/comments",
+            json={"content": "我的评论列表测试"},
+            headers=self._auth(token),
+        )
+        resp = self.client.get("/api/user/comments", headers=self._auth(token))
+        self.assertEqual(resp.status_code, 200)
+        contents = [item["content"] for item in resp.get_json()["data"]]
+        self.assertIn("我的评论列表测试", contents)
+
+    def test_my_comments_requires_login(self):
+        self.assertEqual(self.client.get("/api/user/comments").status_code, 401)
+
     def test_sensitive_comment_rejected(self):
         token = self._login("commenter2")
         resp = self.client.post(

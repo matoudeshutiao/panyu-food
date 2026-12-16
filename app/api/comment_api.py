@@ -56,6 +56,14 @@ def list_comments(food_id):
     return jsonify({"code": 0, "message": "ok", "data": data})
 
 
+@comment_bp.get("/user/comments")
+@login_required
+def list_my_comments():
+    """当前用户发表过的评论列表，需要登录。"""
+    data = _build_service().list_my_comments(request.user_id)
+    return jsonify({"code": 0, "message": "ok", "data": data})
+
+
 @comment_bp.post("/foods/<int:food_id>/comments")
 @login_required
 def add_comment(food_id):

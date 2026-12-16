@@ -585,6 +585,33 @@ def _render_settings(payload, message=None, error=None, pwd_message=None, pwd_er
     )
 
 
+@web_bp.get("/my-comments")
+def my_comments():
+    """我的评论页，需要登录。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.my_comments")))
+    items = _build_comment_service().list_my_comments(payload["user_id"])
+    return render_template(
+        "my_comments.html", items=items, message=request.args.get("message")
+    )
+
+
+@web_bp.post("/my-comments/<int:comment_id>/delete")
+def my_comment_delete(comment_id):
+    """在我的评论页删除自己的评论。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.my_comments")))
+    try:
+        _build_comment_service().delete_comment(
+            payload["user_id"], payload.get("role", 0), comment_id
+        )
+    except CommentError as error:
+        return redirect(url_for("web.my_comments", message=error.message))
+    return redirect(url_for("web.my_comments", message="评论已删除"))
+
+
 @web_bp.get("/settings")
 def settings():
     """设置页（饮食偏好 + 修改密码），需要登录。"""

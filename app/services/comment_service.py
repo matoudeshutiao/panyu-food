@@ -93,6 +93,23 @@ class CommentService:
             "list": [self._to_dict(comment, username) for comment, username in rows],
         }
 
+    def list_my_comments(self, user_id):
+        """当前用户发表过的评论（含被隐藏的），最新的在前。"""
+        rows = self.comment_repo.list_by_user(user_id)
+        return [
+            {
+                "comment_id": comment.comment_id,
+                "food_id": comment.food_id,
+                "food_name": food_name,
+                "content": comment.content,
+                "status": comment.status,
+                "created_at": comment.created_at.strftime("%Y-%m-%d %H:%M")
+                if comment.created_at
+                else None,
+            }
+            for comment, food_name in rows
+        ]
+
     def delete_comment(self, user_id, role, comment_id):
         """删除评论：本人或管理员可删。"""
         comment = self.comment_repo.find_by_id(comment_id)

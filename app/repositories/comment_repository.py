@@ -38,6 +38,16 @@ class CommentRepository(BaseRepository):
             query = query.filter(Comment.status == 1)
         return query.scalar() or 0
 
+    def list_by_user(self, user_id):
+        """某用户的全部评论（含被隐藏的），附带菜品名。"""
+        return (
+            self.session.query(Comment, Food.name)
+            .join(Food, Food.food_id == Comment.food_id)
+            .filter(Comment.user_id == user_id)
+            .order_by(Comment.comment_id.desc())
+            .all()
+        )
+
     def list_all(self, include_hidden=True):
         """管理端：全部评论（可含已隐藏），附带用户名与菜品名。"""
         query = (

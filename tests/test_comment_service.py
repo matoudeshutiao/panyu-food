@@ -139,6 +139,25 @@ class CommentServiceTest(unittest.TestCase):
                 )
             self.assertEqual(ctx.exception.code, 2005)
 
+    def test_list_my_comments(self):
+        self.service.add_comment(self.alice.user_id, self.food.food_id, "alice 第一条")
+        self.service.add_comment(self.bob.user_id, self.food.food_id, "bob 的评论")
+        self.session.add(
+            Comment(
+                user_id=self.alice.user_id,
+                food_id=self.food.food_id,
+                content="被隐藏的评论",
+                status=0,
+            )
+        )
+        self.session.commit()
+
+        items = self.service.list_my_comments(self.alice.user_id)
+        self.assertEqual(len(items), 2)
+        self.assertTrue(all(item["food_name"] == "牛肉粿条" for item in items))
+        statuses = {item["content"]: item["status"] for item in items}
+        self.assertEqual(statuses["被隐藏的评论"], 0)
+
     def test_delete_own_comment(self):
         comment = self.service.add_comment(
             self.alice.user_id, self.food.food_id, "待删除"

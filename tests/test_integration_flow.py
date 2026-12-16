@@ -188,6 +188,17 @@ class IntegrationFlowTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertIn("原密码错误", resp.get_data(as_text=True))
 
+    def test_my_comments_page(self):
+        """我的评论页需要登录，登录后可访问。"""
+        resp = self.client.get("/my-comments")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login", resp.headers["Location"])
+
+        self._login(self.client, "student")
+        resp = self.client.get("/my-comments")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("我的评论", resp.get_data(as_text=True))
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

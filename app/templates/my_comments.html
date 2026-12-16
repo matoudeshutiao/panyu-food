@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}我的评论 · 番禺食光{% endblock %}
+
+{% block content %}
+<h1 class="page-title">我的评论</h1>
+{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
+<p class="result-count">共 {{ items|length }} 条</p>
+
+{% if items %}
+<ul class="comment-list">
+  {% for c in items %}
+  <li class="comment-item">
+    <div class="comment-head">
+      <a class="comment-user" href="{{ url_for('web.food_detail', food_id=c.food_id) }}">{{ c.food_name }}</a>
+      <span class="comment-time">{{ c.created_at }}</span>
+      {% if c.status == 0 %}<span class="badge off">已隐藏</span>{% endif %}
+      <form class="inline-form" method="post"
+            action="{{ url_for('web.my_comment_delete', comment_id=c.comment_id) }}">
+        <button type="submit" class="link-btn">删除</button>
+      </form>
+    </div>
+    <p class="comment-content">{{ c.content }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">
+  还没有发表过评论，去<a class="inline-link" href="{{ url_for('web.index') }}">美食列表</a>看看吧。
+</p>
+{% endif %}
+{% endblock %}
