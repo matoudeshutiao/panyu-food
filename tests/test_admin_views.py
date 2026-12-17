@@ -103,6 +103,7 @@ class AdminViewsTest(unittest.TestCase):
         self.assertIn("测试拉面", html)
         self.assertIn("分类分布", html)
         self.assertIn("评分排行", html)
+        self.assertIn("用户管理", html)
 
     def test_admin_toggle_food(self):
         self._login("admin")
@@ -228,6 +229,30 @@ class AdminViewsTest(unittest.TestCase):
         self._login("student")
         resp = self.client.get("/admin/export/foods.csv")
         self.assertEqual(resp.status_code, 403)
+
+    def test_admin_toggle_user(self):
+        session = extensions.db_session()
+        try:
+            student = session.query(User).filter(User.username == "student").first()
+            student_id = student.user_id
+        finally:
+            session.close()
+
+        self._login("admin")
+        self.client.post(f"/admin/users/{student_id}/toggle")
+        session = extensions.db_session()
+        try:
+            self.assertEqual(session.get(User, student_id).status, 0)
+        finally:
+            session.close()
+
+        # 恢复，避免影响其他用例
+        self.client.post(f"/admin/users/{student_id}/toggle")
+        session = extensions.db_session()
+        try:
+            self.assertEqual(session.get(User, student_id).status, 1)
+        finally:
+            session.close()
 
     def test_admin_hide_comment(self):
         self._login("admin")

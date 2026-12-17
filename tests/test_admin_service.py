@@ -32,6 +32,8 @@ class AdminServiceTest(unittest.TestCase):
         light = Tag(name="清淡", type="口味")
         self.session.add_all([category, admin, alice, light])
         self.session.flush()
+        self.admin_user = admin
+        self.alice = alice
 
         self.online = Food(
             name="牛肉粿条",
@@ -189,6 +191,28 @@ class AdminServiceTest(unittest.TestCase):
         with self.assertRaises(AdminError) as ctx:
             self.service.update_food(9999, self._food_data())
         self.assertEqual(ctx.exception.code, 4004)
+
+    def test_toggle_user_status(self):
+        result = self.service.toggle_user_status(self.alice.user_id)
+        self.assertEqual(result["status"], 0)
+        result = self.service.toggle_user_status(self.alice.user_id)
+        self.assertEqual(result["status"], 1)
+
+    def test_cannot_disable_admin(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.toggle_user_status(self.admin_user.user_id)
+        self.assertEqual(ctx.exception.code, 4005)
+
+    def test_toggle_missing_user(self):
+        with self.assertRaises(AdminError) as ctx:
+            self.service.toggle_user_status(9999)
+        self.assertEqual(ctx.exception.code, 4004)
+
+    def test_list_users(self):
+        users = self.service.list_users()
+        self.assertEqual(len(users), 2)
+        names = {user["username"] for user in users}
+        self.assertEqual(names, {"admin", "alice"})
 
     def test_charts(self):
         charts = self.service.charts()

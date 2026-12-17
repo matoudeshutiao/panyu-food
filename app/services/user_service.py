@@ -53,6 +53,8 @@ class UserService:
         user = self.user_repo.find_by_username((username or "").strip())
         if user is None or not check_password_hash(user.password, password or ""):
             raise UserError(1003, "用户名或密码错误")
+        if getattr(user, "status", 1) != 1:
+            raise UserError(1006, "账号已被禁用，请联系管理员")
 
         token = create_token(user.user_id, user.username, user.role)
         return {"token": token, "user": self._to_dict(user)}

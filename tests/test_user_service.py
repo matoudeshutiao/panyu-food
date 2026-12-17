@@ -86,6 +86,15 @@ class UserServiceTest(unittest.TestCase):
             self.service.change_password(created["user_id"], "123456", "1")
         self.assertEqual(ctx.exception.code, 1001)
 
+    def test_login_disabled_user(self):
+        self.service.register("alice", "123456")
+        user = self.session.query(User).filter_by(username="alice").first()
+        user.status = 0
+        self.session.commit()
+        with self.assertRaises(UserError) as ctx:
+            self.service.login("alice", "123456")
+        self.assertEqual(ctx.exception.code, 1006)
+
     def test_get_profile(self):
         created = self.service.register("alice", "123456")
         profile = self.service.get_profile(created["user_id"])

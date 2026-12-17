@@ -3,10 +3,21 @@
 import os
 
 from flask import Flask
+from sqlalchemy import inspect, text
 
 from app.config import Config, DATA_DIR
 from app.extensions import init_engine
 from app.models.base import Base
+
+
+def _ensure_user_status_column(engine):
+    """旧版数据库缺少 user.status 列时自动补列，避免重新初始化丢数据。"""
+    columns = {col["name"] for col in inspect(engine).get_columns("user")}
+    if "status" not in columns:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE user ADD COLUMN status INTEGER NOT NULL DEFAULT 1")
+            )
 
 
 def create_app(config_object=Config):
@@ -25,6 +36,7 @@ def create_app(config_object=Config):
         echo=app.config.get("SQLALCHEMY_ECHO", False),
     )
     Base.metadata.create_all(engine)
+    _ensure_user_status_column(engine)
 
     from app.api.auth_api import auth_bp
     from app.api.comment_api import comment_bp

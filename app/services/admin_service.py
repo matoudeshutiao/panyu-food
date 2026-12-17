@@ -187,6 +187,30 @@ class AdminService:
         except (TypeError, ValueError):
             raise AdminError(4002, f"{label}必须是数字")
 
+    def list_users(self):
+        """全部用户，管理端用户列表用。"""
+        return [
+            {
+                "user_id": user.user_id,
+                "username": user.username,
+                "email": user.email or "",
+                "role": user.role,
+                "status": user.status,
+            }
+            for user in self.user_repo.find_all()
+        ]
+
+    def toggle_user_status(self, user_id):
+        """禁用 / 启用普通用户；管理员账号不允许禁用。"""
+        user = self.user_repo.find_by_id(user_id)
+        if user is None:
+            raise AdminError(4004, "用户不存在")
+        if user.role == 1:
+            raise AdminError(4005, "不能禁用管理员账号")
+        user.status = 0 if user.status == 1 else 1
+        self.user_repo.save(user)
+        return {"user_id": user_id, "status": user.status}
+
     def charts(self):
         """管理端图表数据：分类分布与评分排行（百分比用于画条形图）。"""
         foods = self.food_repo.find_all_admin()

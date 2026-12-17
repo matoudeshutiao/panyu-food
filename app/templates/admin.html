@@ -106,6 +106,45 @@
 </section>
 
 <section class="admin-panel">
+  <h2>用户管理</h2>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr {% if u.status == 0 %}class="row-hidden"{% endif %}>
+          <td>{{ u.user_id }}</td>
+          <td>{{ u.username }}</td>
+          <td>{{ u.email or '—' }}</td>
+          <td>{% if u.role == 1 %}管理员{% else %}学生{% endif %}</td>
+          <td>
+            {% if u.status == 1 %}<span class="badge ok">正常</span>
+            {% else %}<span class="badge off">已禁用</span>{% endif %}
+          </td>
+          <td>
+            {% if u.role != 1 %}
+            <form class="inline-form" method="post"
+                  action="{{ url_for('web.admin_toggle_user', user_id=u.user_id) }}">
+              <button type="submit" class="link-btn">
+                {% if u.status == 1 %}禁用{% else %}启用{% endif %}
+              </button>
+            </form>
+            {% else %}
+            —
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="admin-panel">
   <h2>评论管理</h2>
   {% if comments %}
   <div class="table-wrap">

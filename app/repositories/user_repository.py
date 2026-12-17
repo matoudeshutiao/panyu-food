@@ -21,6 +21,10 @@ class UserRepository(BaseRepository):
         """按邮箱查询用户。"""
         return self.session.query(User).filter(User.email == email).first()
 
+    def find_all(self):
+        """全部用户，管理端列表用。"""
+        return self.session.query(User).order_by(User.user_id.asc()).all()
+
     def count_all(self):
         """用户总数（管理端统计用）。"""
         return self.session.query(func.count(User.user_id)).scalar() or 0

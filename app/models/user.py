@@ -17,6 +17,7 @@ class User(Base):
     password = Column(String(255), nullable=False)  # 仅存哈希，不存明文
     email = Column(String(100), unique=True)
     role = Column(Integer, nullable=False, default=0)  # 0 学生 / 1 管理员
+    status = Column(Integer, nullable=False, default=1)  # 1 正常 / 0 已禁用
     created_at = Column(DateTime, default=datetime.now)
 
     def __repr__(self):

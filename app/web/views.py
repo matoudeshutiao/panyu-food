@@ -358,6 +358,7 @@ def admin_home():
         overview=service.overview(),
         charts=service.charts(),
         foods=service.list_foods(),
+        users=service.list_users(),
         comments=service.list_comments(),
         message=request.args.get("message"),
         error=request.args.get("error"),
@@ -506,6 +507,20 @@ def admin_export_comments():
         return response
     rows = _build_admin_service().export_comments()
     return _csv_response(rows, f"comments_{date.today():%Y%m%d}.csv")
+
+
+@web_bp.post("/admin/users/<int:user_id>/toggle")
+def admin_toggle_user(user_id):
+    """禁用 / 启用用户账号。"""
+    _, response = _require_admin()
+    if response:
+        return response
+
+    try:
+        _build_admin_service().toggle_user_status(user_id)
+    except AdminError as error:
+        return redirect(url_for("web.admin_home", error=error.message))
+    return redirect(url_for("web.admin_home", message="用户状态已更新"))
 
 
 @web_bp.post("/admin/foods/<int:food_id>/toggle")
