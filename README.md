@@ -119,6 +119,11 @@ python run.py
 python -m unittest discover -s tests -v
 ```
 
+### 5. 持续集成
+
+仓库已配置 GitHub Actions（`.github/workflows/tests.yml`）：向 `main` / `dev` 推送或提交 PR 时，
+自动在 Ubuntu + Python 3.10 环境安装依赖并运行全部测试，结果可在仓库 Actions 页面查看。
+
 ## 页面说明
 
 | 路径 | 页面 | 功能 |
@@ -353,6 +358,4 @@ SQLAlchemy ORM → SQLite
 
 ## 后续计划
 
-- 评论分页与敏感词过滤
-- 持续集成（GitHub Actions 每次推送自动运行测试）
 - 部署上线（使用环境变量覆盖 `PANYU_SECRET_KEY`）
