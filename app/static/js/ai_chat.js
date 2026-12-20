@@ -42,12 +42,6 @@
     wrap.appendChild(p);
 
     if (meta) {
-      if (meta.source) {
-        var badge = document.createElement("span");
-        badge.className = "ai-badge";
-        badge.textContent = meta.source === "ai" ? "AI 生成" : "本地规则版";
-        wrap.appendChild(badge);
-      }
       if (meta.foods && meta.foods.length) {
         var links = document.createElement("div");
         links.className = "ai-foods";
