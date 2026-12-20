@@ -355,7 +355,8 @@ main {
   font-size: 13px;
 }
 
-.empty {
+/* 页面级空状态（仅段落使用，避免影响卡片里的 .rating.empty） */
+p.empty {
   padding: 48px 0;
   text-align: center;
   color: var(--muted);
@@ -727,7 +728,7 @@ main {
   font-size: 14px;
 }
 
-.empty.small {
+p.empty.small {
   padding: 12px 0;
   text-align: left;
 }
