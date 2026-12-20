@@ -132,9 +132,12 @@ python -m unittest discover -s tests -v
 
 | 变量 | 说明 | 示例 |
 |------|------|------|
-| `PANYU_AI_KEY` | API Key（留空则使用规则版） | `sk-xxxx` |
+| `PANYU_AI_KEY` | API Key；填 `rule` 强制使用本地规则版 | `sk-xxxx` |
 | `PANYU_AI_BASE` | 接口地址，默认 DeepSeek | `https://api.deepseek.com/v1` |
-| `PANYU_AI_MODEL` | 模型名，默认 `deepseek-chat` | `deepseek-chat` |
+| `PANYU_AI_MODEL` | 模型名，默认 `deepseek-flash` | `deepseek-flash` |
+
+若未设置 `PANYU_AI_KEY`，但本机 Claude Code 的配置（`~/.claude/settings.json`）使用的是 DeepSeek，
+系统会自动复用同一把密钥，无需重复填写。
 
 ## 页面说明
 
