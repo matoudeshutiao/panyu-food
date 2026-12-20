@@ -38,6 +38,14 @@ def create_app(config_object=Config):
     Base.metadata.create_all(engine)
     _ensure_user_status_column(engine)
 
+    # 每个请求结束后释放 ORM 会话，避免长驻进程缓存旧数据（如外部重建数据库后读到旧标签）
+    @app.teardown_appcontext
+    def _release_db_session(exception=None):
+        from app import extensions
+
+        if extensions.db_session is not None:
+            extensions.db_session.remove()
+
     from app.api.auth_api import auth_bp
     from app.api.comment_api import comment_bp
     from app.api.favorite_api import favorite_bp
