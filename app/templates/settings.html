@@ -36,6 +36,26 @@
 </div>
 
 <div class="form-card">
+  <h1>个人资料</h1>
+
+  {% if profile_message %}<p class="flash ok">{{ profile_message }}</p>{% endif %}
+  {% if profile_error %}<p class="flash bad">{{ profile_error }}</p>{% endif %}
+
+  <form class="food-form" method="post" action="{{ url_for('web.settings_email') }}">
+    <label>用户名
+      <input type="text" value="{{ current_user.username }}" disabled>
+    </label>
+    <label>邮箱
+      <input type="email" name="email" required
+             value="{{ current_user.email or '' }}">
+    </label>
+    <div class="form-actions">
+      <button type="submit">保存邮箱</button>
+    </div>
+  </form>
+</div>
+
+<div class="form-card">
   <h1>修改密码</h1>
 
   {% if pwd_message %}<p class="flash ok">{{ pwd_message }}</p>{% endif %}

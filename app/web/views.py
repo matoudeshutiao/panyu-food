@@ -587,8 +587,16 @@ def clear_history():
     return redirect(url_for("web.history"))
 
 
-def _render_settings(payload, message=None, error=None, pwd_message=None, pwd_error=None):
-    """渲染设置页（偏好与密码两个表单共用）。"""
+def _render_settings(
+    payload,
+    message=None,
+    error=None,
+    pwd_message=None,
+    pwd_error=None,
+    profile_message=None,
+    profile_error=None,
+):
+    """渲染设置页（饮食偏好、修改密码、个人资料共用）。"""
     return render_template(
         "settings.html",
         prefs=_build_preference_service().get(payload["user_id"]),
@@ -597,6 +605,8 @@ def _render_settings(payload, message=None, error=None, pwd_message=None, pwd_er
         error=error,
         pwd_message=pwd_message,
         pwd_error=pwd_error,
+        profile_message=profile_message,
+        profile_error=profile_error,
     )
 
 
@@ -629,7 +639,7 @@ def my_comment_delete(comment_id):
 
 @web_bp.get("/settings")
 def settings():
-    """设置页（饮食偏好 + 修改密码），需要登录。"""
+    """设置页（饮食偏好 + 修改密码 + 个人资料），需要登录。"""
     payload = decode_token(request.cookies.get(COOKIE_NAME))
     if payload is None:
         return redirect(url_for("web.login_page", next=url_for("web.settings")))
@@ -637,7 +647,24 @@ def settings():
         payload,
         message=request.args.get("message"),
         pwd_message=request.args.get("pwd_message"),
+        profile_message=request.args.get("profile_message"),
     )
+
+
+@web_bp.post("/settings/email")
+def settings_email():
+    """修改邮箱表单。"""
+    payload = decode_token(request.cookies.get(COOKIE_NAME))
+    if payload is None:
+        return redirect(url_for("web.login_page", next=url_for("web.settings")))
+
+    try:
+        _build_user_service().update_email(
+            payload["user_id"], request.form.get("email", "")
+        )
+    except UserError as error:
+        return _render_settings(payload, profile_error=error.message), 400
+    return redirect(url_for("web.settings", profile_message="邮箱已更新"))
 
 
 @web_bp.post("/settings/password")

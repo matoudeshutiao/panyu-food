@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """用户模块业务逻辑：注册、登录、个人信息。"""
+import re
+
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.models import User
@@ -7,6 +9,7 @@ from app.services.token_service import create_token
 
 MIN_USERNAME_LENGTH = 3
 MIN_PASSWORD_LENGTH = 6
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class UserError(Exception):
@@ -73,6 +76,26 @@ class UserService:
 
         user.password = generate_password_hash(new_password)
         self.user_repo.save(user)
+
+    def update_email(self, user_id, email):
+        """修改邮箱：校验格式并保证唯一。"""
+        user = self.user_repo.find_by_id(user_id)
+        if user is None:
+            raise UserError(1004, "用户不存在")
+
+        email = (email or "").strip()
+        if not email:
+            raise UserError(1001, "邮箱不能为空")
+        if not EMAIL_PATTERN.match(email):
+            raise UserError(1001, "邮箱格式不正确")
+
+        existing = self.user_repo.find_by_email(email)
+        if existing is not None and existing.user_id != user_id:
+            raise UserError(1002, "邮箱已被注册")
+
+        user.email = email
+        self.user_repo.save(user)
+        return self._to_dict(user)
 
     def get_profile(self, user_id):
         """查询用户信息。"""

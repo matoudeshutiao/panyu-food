@@ -199,6 +199,27 @@ class IntegrationFlowTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("我的评论", resp.get_data(as_text=True))
 
+    def test_settings_update_email(self):
+        """设置页修改邮箱：格式错误提示，成功后改回原邮箱。"""
+        self._login(self.client, "student")
+        resp = self.client.post("/settings/email", data={"email": "bad"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("邮箱格式不正确", resp.get_data(as_text=True))
+
+        resp = self.client.post(
+            "/settings/email", data={"email": "student_new@example.com"}
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        session = extensions.db_session()
+        try:
+            user = session.query(User).filter(User.username == "student").first()
+            self.assertEqual(user.email, "student_new@example.com")
+            user.email = "student@example.com"
+            session.commit()
+        finally:
+            session.close()
+
     def test_admin_hide_comment_affects_detail(self):
         """管理员隐藏评论后，前台详情页不再展示；恢复后重新出现。"""
         self._login(self.client, "student")

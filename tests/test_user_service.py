@@ -95,6 +95,28 @@ class UserServiceTest(unittest.TestCase):
             self.service.login("alice", "123456")
         self.assertEqual(ctx.exception.code, 1006)
 
+    def test_update_email_success(self):
+        created = self.service.register("alice", "123456", "a@example.com")
+        user = self.service.update_email(created["user_id"], " new@example.com ")
+        self.assertEqual(user["email"], "new@example.com")
+        self.assertEqual(
+            self.service.get_profile(created["user_id"])["email"], "new@example.com"
+        )
+
+    def test_update_email_invalid_format(self):
+        created = self.service.register("alice", "123456")
+        for email in ("", "not-an-email", "a@b"):
+            with self.assertRaises(UserError) as ctx:
+                self.service.update_email(created["user_id"], email)
+            self.assertEqual(ctx.exception.code, 1001)
+
+    def test_update_email_duplicate(self):
+        self.service.register("alice", "123456", "a@example.com")
+        bob = self.service.register("bob", "123456", "b@example.com")
+        with self.assertRaises(UserError) as ctx:
+            self.service.update_email(bob["user_id"], "a@example.com")
+        self.assertEqual(ctx.exception.code, 1002)
+
     def test_get_profile(self):
         created = self.service.register("alice", "123456")
         profile = self.service.get_profile(created["user_id"])

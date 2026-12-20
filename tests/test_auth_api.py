@@ -115,6 +115,34 @@ class AuthApiTest(unittest.TestCase):
         resp = self.client.put("/api/user/password", json={})
         self.assertEqual(resp.status_code, 401)
 
+    def test_update_email_flow(self):
+        self.client.post(
+            "/api/auth/register",
+            json={"username": "user7", "password": "123456", "email": "u7@example.com"},
+        )
+        resp = self.client.post(
+            "/api/auth/login", json={"username": "user7", "password": "123456"}
+        )
+        token = resp.get_json()["data"]["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        resp = self.client.put(
+            "/api/user/email",
+            json={"email": "new7@example.com"},
+            headers=headers,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json()["data"]["email"], "new7@example.com")
+
+        resp = self.client.put(
+            "/api/user/email", json={"email": "bad"}, headers=headers
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_update_email_requires_login(self):
+        resp = self.client.put("/api/user/email", json={"email": "a@b.com"})
+        self.assertEqual(resp.status_code, 401)
+
     def test_register_short_password(self):
         resp = self.client.post(
             "/api/auth/register", json={"username": "user4", "password": "1"}

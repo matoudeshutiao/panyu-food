@@ -58,6 +58,24 @@ def change_password():
     return jsonify({"code": 0, "message": "ok", "data": None})
 
 
+@auth_bp.put("/user/email")
+@login_required
+def update_email():
+    """修改当前登录用户的邮箱。"""
+    payload = request.get_json(silent=True) or {}
+    try:
+        user = _build_service().update_email(request.user_id, payload.get("email"))
+    except UserError as error:
+        if error.code == 1004:
+            status = 404
+        elif error.code == 1002:
+            status = 409
+        else:
+            status = 400
+        return jsonify({"code": error.code, "message": error.message, "data": None}), status
+    return jsonify({"code": 0, "message": "ok", "data": user})
+
+
 @auth_bp.get("/user/profile")
 @login_required
 def profile():
