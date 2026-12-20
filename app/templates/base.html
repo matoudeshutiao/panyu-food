@@ -63,8 +63,36 @@
     <span>软件工程课程设计</span>
   </footer>
 
+  <button type="button" id="ai-fab" class="ai-fab" aria-label="打开 AI 美食助手" aria-expanded="false">
+    {{ icon('comment', 20) }}<span>问问 AI</span>
+  </button>
+  <section id="ai-panel" class="ai-panel hidden" aria-label="AI 美食助手">
+    <header class="ai-head">
+      <div>
+        <strong>食光小助手</strong>
+        <small>AI 帮你决定吃什么</small>
+      </div>
+      <button type="button" class="ai-close" aria-label="关闭">×</button>
+    </header>
+    <div class="ai-messages" id="ai-messages" aria-live="polite">
+      <div class="ai-msg bot"><p>你好，我是食光小助手～ 告诉我口味、预算或忌口，我来帮你推荐。</p></div>
+    </div>
+    <div class="ai-suggest">
+      <button type="button" data-ai-q="10元以内吃什么">10 元以内</button>
+      <button type="button" data-ai-q="清淡不辣的推荐">清淡不辣</button>
+      <button type="button" data-ai-q="减脂餐推荐">减脂餐</button>
+      <button type="button" data-ai-q="高蛋白的饭">高蛋白</button>
+    </div>
+    <form class="ai-form" id="ai-form">
+      <input id="ai-input" type="text" maxlength="500" placeholder="例如：15元以内清淡的午餐"
+             autocomplete="off" aria-label="输入问题">
+      <button type="submit" class="btn small">发送</button>
+    </form>
+  </section>
+
   <script defer src="{{ url_for('static', filename='js/site.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/ai_chat.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

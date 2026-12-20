@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """接口层导出。"""
+from app.api.ai_api import ai_bp
 from app.api.auth_api import auth_bp
 from app.api.comment_api import comment_bp
 from app.api.favorite_api import favorite_bp
@@ -16,4 +17,5 @@ __all__ = [
     "favorite_bp",
     "history_bp",
     "preference_bp",
+    "ai_bp",
 ]

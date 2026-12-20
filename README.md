@@ -14,6 +14,7 @@ RESTful 接口、网页界面与单元测试。
 - 用户注册、登录与 JWT 鉴权（密码哈希存储），支持登录后修改邮箱与密码
 - 一键推荐「今天吃什么」：按当前标签随机推荐一条上架美食，附推荐理由
 - 个性化推荐「为你推荐」：根据收藏、评分与浏览历史提取标签偏好，排除已评菜品后排序（需登录）
+- AI 美食助手：右下角悬浮对话窗，按口味/预算/偏好推荐；配置 OpenAI 兼容接口后调用大模型，未配置或调用失败自动回退本地规则版
 - 评分与评论：登录后可评 1-5 星（重复提交即修改）、发表与删除评论；评论分页展示并拦截敏感词；「我的评论」页集中管理自己发过的评论
 - 收藏：收藏 / 取消收藏，以及「我的收藏」页面
 - 浏览历史：登录后访问详情自动记录，支持最近浏览与一键清空
@@ -57,6 +58,7 @@ panyu-food/
 │   ├── test_favorite_service.py / test_favorite_api.py    # 收藏
 │   ├── test_history_service.py / test_history_api.py      # 浏览历史
 │   ├── test_personalized_service.py / test_personalized_api.py  # 个性化推荐
+│   ├── test_ai_api.py         # AI 美食助手（规则版 + mock 大模型）
 │   ├── test_preference_service.py / test_preference_api.py      # 饮食偏好
 │   ├── test_admin_service.py / test_admin_views.py        # 管理后台
 │   └── test_web_views.py      # 页面路由
@@ -123,6 +125,16 @@ python -m unittest discover -s tests -v
 
 仓库已配置 GitHub Actions（`.github/workflows/tests.yml`）：向 `main` / `dev` 推送或提交 PR 时，
 自动在 Ubuntu + Python 3.10 环境安装依赖并运行全部测试，结果可在仓库 Actions 页面查看。
+
+### 6. 配置 AI 美食助手（可选）
+
+不配置也能用（自动走本地规则版推荐）。想接大模型时，启动前设置环境变量（OpenAI 兼容接口均可）：
+
+| 变量 | 说明 | 示例 |
+|------|------|------|
+| `PANYU_AI_KEY` | API Key（留空则使用规则版） | `sk-xxxx` |
+| `PANYU_AI_BASE` | 接口地址，默认 DeepSeek | `https://api.deepseek.com/v1` |
+| `PANYU_AI_MODEL` | 模型名，默认 `deepseek-chat` | `deepseek-chat` |
 
 ## 页面说明
 
@@ -269,6 +281,25 @@ GET /api/foods?page=1&size=5&tag=清淡&price_max=25&sort=price_asc
 
 每个推荐项是美食摘要，并附带 `matched_tags`（命中的偏好标签）与 `reason`（推荐理由）。
 命中规则：收藏每个标签 +2，浏览 +1，评分按（分数 − 3）加权，最终得分再叠加平均分的一半。
+
+### POST /api/ai/chat
+
+AI 美食助手对话（右下角悬浮窗调用）。请求体 `{message, history?}`；登录用户（Cookie 或 Bearer）会自动应用其偏好。
+返回 `data.answer`、`data.source`（`ai` 或 `rule`）与 `data.foods`。
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "answer": "按你的要求（清淡、10元以内），给你推荐：…",
+    "source": "rule",
+    "foods": [{ "food_id": 12, "name": "煎蛋", "price_min": 2.5, "price_max": 2.5, "tags": ["清淡", "可素"], "avg_rating": 5.0 }]
+  }
+}
+```
+
+未配置 `PANYU_AI_KEY` 或大模型请求失败时，`source` 为 `rule`，由本地规则按标签、价格、关键词与偏好打分推荐。
 
 ### 评分与评论
 

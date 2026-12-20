@@ -60,6 +60,7 @@ def create_app(config_object=Config):
         if extensions.db_session is not None:
             extensions.db_session.remove()
 
+    from app.api.ai_api import ai_bp
     from app.api.auth_api import auth_bp
     from app.api.comment_api import comment_bp
     from app.api.favorite_api import favorite_bp
@@ -76,6 +77,7 @@ def create_app(config_object=Config):
     app.register_blueprint(favorite_bp)
     app.register_blueprint(history_bp)
     app.register_blueprint(preference_bp)
+    app.register_blueprint(ai_bp)
     app.register_blueprint(web_bp)
 
     return app
