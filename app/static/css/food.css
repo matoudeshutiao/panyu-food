@@ -845,7 +845,6 @@ table.table .row-actions { display: flex; align-items: center; gap: 10px; flex-w
   .auth { grid-template-columns: 42% 58%; }
 }
 @media (max-width: 835px) {
-  .hero .orb { width: 48%; opacity: 0.8; }
   .navline { height: auto; flex-wrap: wrap; gap: 0; padding-top: 12px; }
   .brand { font-size: 21px; }
   .brand img { width: 34px; height: 34px; }
