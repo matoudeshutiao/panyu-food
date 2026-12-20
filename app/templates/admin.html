@@ -73,7 +73,7 @@
           <td>{{ f.food_id }}</td>
           <td class="nowrap"><strong>{{ f.name }}</strong></td>
           <td>{{ f.category }}</td>
-          <td class="nowrap">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</td>
+          <td class="nowrap">{% if f.price_min == f.price_max %}¥{{ '%g'|format(f.price_min) }}{% else %}¥{{ '%g'|format(f.price_min) }} - ¥{{ '%g'|format(f.price_max) }}{% endif %}</td>
           <td>{% if f.status == 1 %}<span class="badge ok">上架</span>{% else %}<span class="badge off">下架</span>{% endif %}</td>
           <td>
             <div class="row-actions">

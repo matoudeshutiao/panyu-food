@@ -45,11 +45,16 @@
           ? "★ " + food.avg_rating.toFixed(1)
           : "暂无评分";
         var distance = food.distance !== null ? Math.round(food.distance) + " 米" : "";
+        function money(value) {
+          return Number.isInteger(value) ? String(value) : value.toFixed(1);
+        }
+        var priceText = food.price_min === food.price_max
+          ? "¥" + money(food.price_min)
+          : "¥" + money(food.price_min) + " - ¥" + money(food.price_max);
 
         body.innerHTML =
           "<h3>" + escapeHtml(food.name) + "</h3>" +
-          '<p class="price">¥' + Math.round(food.price_min) +
-          " - ¥" + Math.round(food.price_max) + "</p>" +
+          '<p class="price">' + priceText + "</p>" +
           '<p class="modal-meta"><span class="rating">' + rating + "</span>" +
           (distance ? '<span class="distance">' + distance + "</span>" : "") +
           "</p>" +
