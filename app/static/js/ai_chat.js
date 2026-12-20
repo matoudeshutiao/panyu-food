@@ -84,7 +84,19 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: text, history: history.slice(-6) }),
     })
-      .then(function (resp) { return resp.json(); })
+      .then(function (resp) {
+        // 服务端返回非 JSON（例如旧进程没有该接口时的 404 页面）时给出明确提示
+        return resp.text().then(function (text) {
+          try {
+            return JSON.parse(text);
+          } catch (err) {
+            return {
+              code: -1,
+              message: "服务返回异常（HTTP " + resp.status + "），请重启 run.py 后再试。",
+            };
+          }
+        });
+      })
       .then(function (data) {
         typing.remove();
         if (data.code !== 0 || !data.data) {
@@ -100,7 +112,7 @@
       })
       .catch(function () {
         typing.remove();
-        addMessage("bot", "网络异常，请稍后再试。");
+        addMessage("bot", "无法连接服务，请确认服务已启动后重试。");
       })
       .then(function () { pending = false; });
   }
