@@ -27,17 +27,18 @@ def get_preferences():
 @preference_bp.put("/user/preferences")
 @login_required
 def update_preferences():
-    """保存饮食偏好：{vegan: bool, avoid_tags: [标签名]}。"""
+    """保存饮食偏好：{vegan: bool, avoid_tags: [标签名], like_tags: [标签名]}。"""
     payload = request.get_json(silent=True) or {}
     avoid_tags = payload.get("avoid_tags") or []
-    if not isinstance(avoid_tags, list):
+    like_tags = payload.get("like_tags") or []
+    if not isinstance(avoid_tags, list) or not isinstance(like_tags, list):
         return (
-            jsonify({"code": 4002, "message": "avoid_tags 必须是数组", "data": None}),
+            jsonify({"code": 4002, "message": "avoid_tags / like_tags 必须是数组", "data": None}),
             400,
         )
     try:
         data = _build_service().update(
-            request.user_id, payload.get("vegan", False), avoid_tags
+            request.user_id, payload.get("vegan", False), avoid_tags, like_tags
         )
     except PreferenceError as error:
         return jsonify({"code": error.code, "message": error.message, "data": None}), 400

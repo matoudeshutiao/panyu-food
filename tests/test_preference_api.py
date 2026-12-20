@@ -88,11 +88,14 @@ class PreferenceApiTest(unittest.TestCase):
     def test_default_and_update(self):
         token = self._login("pref1")
         resp = self.client.get("/api/user/preferences", headers=self._auth(token))
-        self.assertEqual(resp.get_json()["data"], {"vegan": False, "avoid_tags": []})
+        self.assertEqual(
+            resp.get_json()["data"],
+            {"vegan": False, "avoid_tags": [], "like_tags": []},
+        )
 
         resp = self.client.put(
             "/api/user/preferences",
-            json={"vegan": True, "avoid_tags": ["重口"]},
+            json={"vegan": True, "avoid_tags": ["重口"], "like_tags": ["可素"]},
             headers=self._auth(token),
         )
         self.assertEqual(resp.status_code, 200)
@@ -100,6 +103,21 @@ class PreferenceApiTest(unittest.TestCase):
 
         resp = self.client.get("/api/user/preferences", headers=self._auth(token))
         self.assertEqual(resp.get_json()["data"]["avoid_tags"], ["重口"])
+        self.assertEqual(resp.get_json()["data"]["like_tags"], ["可素"])
+
+    def test_like_tags_drive_personalized(self):
+        token = self._login("pref5")
+        resp = self.client.put(
+            "/api/user/preferences",
+            json={"vegan": False, "avoid_tags": [], "like_tags": ["重口"]},
+            headers=self._auth(token),
+        )
+        self.assertEqual(resp.get_json()["data"]["like_tags"], ["重口"])
+        body = self.client.get(
+            "/api/recommend/personalized", headers=self._auth(token)
+        ).get_json()
+        self.assertTrue(body["data"])
+        self.assertEqual(body["data"][0]["name"], "辣子鸡")
 
     def test_unknown_tag_rejected(self):
         token = self._login("pref2")

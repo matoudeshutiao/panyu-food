@@ -20,6 +20,19 @@ def _ensure_user_status_column(engine):
             )
 
 
+def _ensure_user_preference_columns(engine):
+    """旧版数据库的 user_preference 表缺少 like_tags 列时自动补齐。"""
+    inspector = inspect(engine)
+    if "user_preference" not in inspector.get_table_names():
+        return
+    columns = {col["name"] for col in inspector.get_columns("user_preference")}
+    if "like_tags" not in columns:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE user_preference ADD COLUMN like_tags VARCHAR(200)")
+            )
+
+
 def create_app(config_object=Config):
     """创建并配置 Flask 应用。"""
     app = Flask(__name__)
@@ -37,6 +50,7 @@ def create_app(config_object=Config):
     )
     Base.metadata.create_all(engine)
     _ensure_user_status_column(engine)
+    _ensure_user_preference_columns(engine)
 
     # 每个请求结束后释放 ORM 会话，避免长驻进程缓存旧数据（如外部重建数据库后读到旧标签）
     @app.teardown_appcontext

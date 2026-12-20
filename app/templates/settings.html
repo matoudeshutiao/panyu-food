@@ -17,7 +17,7 @@
       <h2 id="pref-title">饮食偏好</h2>
       {% if message %}<p class="alert ok">{{ message }}</p>{% endif %}
       {% if error %}<p class="alert">{{ error }}</p>{% endif %}
-      <p class="note-tip">推荐（「为你推荐」和「今天吃什么」）会自动排除忌口菜品；开启素食后只推荐带「可素」标签的美食。</p>
+      <p class="note-tip">推荐会排除忌口菜品；喜欢的标签会让「为你推荐」优先展示；开启素食后只推荐带「可素」标签的美食。</p>
 
       <form class="food-form" method="post" action="{{ url_for('web.settings_save') }}">
         <div>
@@ -25,6 +25,18 @@
             <input type="checkbox" name="vegan" {% if prefs.vegan %}checked{% endif %}>
             素食：只推荐「可素」菜品
           </label>
+        </div>
+        <div>
+          <p class="muted" style="margin:0 0 8px">我喜欢（推荐时优先）</p>
+          <div class="check-row">
+            {% for t in tags %}
+            <label class="check-pill">
+              <input type="checkbox" name="like_tags" value="{{ t.name }}"
+                     {% if t.name in prefs.like_tags %}checked{% endif %}>
+              {{ t.name }}
+            </label>
+            {% endfor %}
+          </div>
         </div>
         <div>
           <p class="muted" style="margin:0 0 8px">忌口标签（推荐时排除）</p>

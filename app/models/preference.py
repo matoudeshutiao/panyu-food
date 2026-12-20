@@ -17,6 +17,7 @@ class UserPreference(Base):
     )
     vegan = Column(Integer, nullable=False, default=0)  # 1 素食 / 0 否
     avoid_tags = Column(String(200))  # 分号分隔的忌口标签，如“重口;低卡”
+    like_tags = Column(String(200))  # 分号分隔的偏好标签，如“清淡;高蛋白”
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
     def __repr__(self):

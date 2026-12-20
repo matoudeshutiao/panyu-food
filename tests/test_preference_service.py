@@ -70,19 +70,23 @@ class PreferenceServiceTest(unittest.TestCase):
 
     def test_default_preferences(self):
         self.assertEqual(
-            self.service.get(1), {"vegan": False, "avoid_tags": []}
+            self.service.get(1), {"vegan": False, "avoid_tags": [], "like_tags": []}
         )
 
     def test_update_and_persist(self):
-        data = self.service.update(1, True, ["重口", " 重口 ", ""])
+        data = self.service.update(1, True, ["重口", " 重口 ", ""], ["清淡", "清淡"])
         self.assertTrue(data["vegan"])
         self.assertEqual(data["avoid_tags"], ["重口"])
+        self.assertEqual(data["like_tags"], ["清淡"])
         self.assertEqual(self.service.get(1), data)
         self.assertIsNotNone(self.session.get(UserPreference, 1))
 
     def test_unknown_tag_rejected(self):
         with self.assertRaises(PreferenceError) as ctx:
             self.service.update(1, False, ["不存在的标签"])
+        self.assertEqual(ctx.exception.code, 4002)
+        with self.assertRaises(PreferenceError) as ctx:
+            self.service.update(1, False, [], ["也不存在"])
         self.assertEqual(ctx.exception.code, 4002)
 
     def test_is_blocked_rules(self):
@@ -118,6 +122,23 @@ class PreferenceServiceTest(unittest.TestCase):
         )
         names = [item["name"] for item in service.recommend(1)]
         self.assertEqual(names, ["素面"])
+
+    def test_personalized_uses_like_tags_alone(self):
+        """只设置了「喜欢」标签、没有任何行为，也能推荐并优先展示匹配菜品。"""
+        self.session.add(UserPreference(user_id=1, like_tags="清淡"))
+        self.session.commit()
+
+        service = PersonalizedService(
+            self.food_repo,
+            RatingRepository(self.session),
+            FavoriteRepository(self.session),
+            HistoryRepository(self.session),
+            PreferenceRepository(self.session),
+        )
+        result = service.recommend(1)
+        self.assertTrue(result)
+        self.assertEqual(result[0]["name"], "清汤面")
+        self.assertIn("清淡", result[0]["reason"])
 
 
 if __name__ == "__main__":

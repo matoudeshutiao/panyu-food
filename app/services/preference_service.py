@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""用户饮食偏好：素食开关与忌口标签，用于过滤推荐结果。"""
+"""用户饮食偏好：素食开关、忌口标签与喜欢的标签，用于个性化推荐。"""
 from app.models import UserPreference
 
 VEGAN_TAG = "可素"
@@ -15,7 +15,7 @@ class PreferenceError(Exception):
 
 
 def is_blocked(food, prefs):
-    """按偏好判断菜品是否应被过滤。"""
+    """按偏好判断菜品是否应被过滤（素食/忌口）。"""
     names = {tag.name for tag in food.tags}
     if prefs.get("vegan") and VEGAN_TAG not in names:
         return True
@@ -35,18 +35,16 @@ class PreferenceService:
         return {
             "vegan": bool(row.vegan) if row else False,
             "avoid_tags": self._split(row.avoid_tags) if row else [],
+            "like_tags": self._split(row.like_tags) if row else [],
         }
 
-    def update(self, user_id, vegan, avoid_tags):
+    def update(self, user_id, vegan, avoid_tags, like_tags=None):
         """保存偏好，未知标签会被拒绝。"""
-        clean = []
-        for raw in avoid_tags or []:
-            name = (raw or "").strip()
-            if name and name not in clean:
-                clean.append(name)
+        avoid = self._clean(avoid_tags)
+        like = self._clean(like_tags)
 
         known = {tag.name for tag in self.food_repo.find_all_tags()}
-        unknown = [name for name in clean if name not in known]
+        unknown = [name for name in avoid + like if name not in known]
         if unknown:
             raise PreferenceError(4002, "未知的标签：" + "、".join(unknown))
 
@@ -54,9 +52,19 @@ class PreferenceService:
         if row is None:
             row = UserPreference(user_id=user_id)
         row.vegan = 1 if vegan else 0
-        row.avoid_tags = ";".join(clean) or None
+        row.avoid_tags = ";".join(avoid) or None
+        row.like_tags = ";".join(like) or None
         self.preference_repo.save(row)
         return self.get(user_id)
+
+    @staticmethod
+    def _clean(values):
+        clean = []
+        for raw in values or []:
+            name = (raw or "").strip()
+            if name and name not in clean:
+                clean.append(name)
+        return clean
 
     @staticmethod
     def _split(value):

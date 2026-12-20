@@ -698,13 +698,20 @@ def settings_save():
 
     vegan = request.form.get("vegan") == "on"
     avoid_tags = request.form.getlist("avoid_tags")
+    like_tags = request.form.getlist("like_tags")
     try:
-        _build_preference_service().update(payload["user_id"], vegan, avoid_tags)
+        _build_preference_service().update(
+            payload["user_id"], vegan, avoid_tags, like_tags
+        )
     except PreferenceError as error:
         return (
             render_template(
                 "settings.html",
-                prefs={"vegan": vegan, "avoid_tags": avoid_tags},
+                prefs={
+                    "vegan": vegan,
+                    "avoid_tags": avoid_tags,
+                    "like_tags": like_tags,
+                },
                 tags=_build_food_service().list_tags(),
                 message=None,
                 error=error.message,
