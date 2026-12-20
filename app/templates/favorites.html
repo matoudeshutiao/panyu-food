@@ -1,36 +1,33 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon, food_card, shelf with context %}
+{% set active = 'favorites' %}
 
-{% block title %}我的收藏 · 番禺食光{% endblock %}
+{% block title %}我的收藏{% endblock %}
 
 {% block content %}
-<h1 class="page-title">我的收藏</h1>
-<p class="result-count">共 {{ foods|length }} 条</p>
+<div class="reader-layout">
+  {{ shelf('favorites') }}
+  <section class="reader-content">
+    <div class="heading">
+      <h2>我的收藏</h2>
+      <a class="link" href="{{ url_for('web.index') }}">返回首页 {{ icon('arrow', 15) }}</a>
+    </div>
 
-{% if foods %}
-<div class="grid">
-  {% for f in foods %}
-  <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
-    <div class="card-head">
-      <h3>{{ f.name }}</h3>
-      {% if f.avg_rating %}
-      <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
-      {% else %}
-      <span class="rating empty">暂无评分</span>
-      {% endif %}
+    {% if foods %}
+    <p class="results">共 {{ foods|length }} 条收藏</p>
+    <div class="grid">
+      {% for f in foods %}
+      {{ food_card(f) }}
+      {% endfor %}
     </div>
-    <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
-    <div class="card-tags">
-      {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+    {% else %}
+    <div class="box empty">
+      {{ icon('heart', 46) }}
+      <h2>还没有收藏任何美食</h2>
+      <p>在美食详情页点一下「收藏」，喜欢的菜就会出现在这里。</p>
+      <a class="btn outline" href="{{ url_for('web.index') }}">去逛逛</a>
     </div>
-    {% if f.distance is not none %}
-    <p class="distance">{{ '%.0f'|format(f.distance) }} 米</p>
     {% endif %}
-  </a>
-  {% endfor %}
+  </section>
 </div>
-{% else %}
-<p class="empty">
-  还没有收藏任何美食，去<a class="inline-link" href="{{ url_for('web.index') }}">美食列表</a>看看吧。
-</p>
-{% endif %}
 {% endblock %}

@@ -1,32 +1,48 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon, shelf with context %}
+{% set active = 'my_comments' %}
 
-{% block title %}我的评论 · 番禺食光{% endblock %}
+{% block title %}我的评论{% endblock %}
 
 {% block content %}
-<h1 class="page-title">我的评论</h1>
-{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
-<p class="result-count">共 {{ items|length }} 条</p>
-
-{% if items %}
-<ul class="comment-list">
-  {% for c in items %}
-  <li class="comment-item">
-    <div class="comment-head">
-      <a class="comment-user" href="{{ url_for('web.food_detail', food_id=c.food_id) }}">{{ c.food_name }}</a>
-      <span class="comment-time">{{ c.created_at }}</span>
-      {% if c.status == 0 %}<span class="badge off">已隐藏</span>{% endif %}
-      <form class="inline-form" method="post"
-            action="{{ url_for('web.my_comment_delete', comment_id=c.comment_id) }}">
-        <button type="submit" class="link-btn">删除</button>
-      </form>
+<div class="reader-layout">
+  {{ shelf('my_comments') }}
+  <section class="reader-content">
+    <div class="heading">
+      <h2>我的评论</h2>
+      <a class="link" href="{{ url_for('web.index') }}">返回首页 {{ icon('arrow', 15) }}</a>
     </div>
-    <p class="comment-content">{{ c.content }}</p>
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p class="empty">
-  还没有发表过评论，去<a class="inline-link" href="{{ url_for('web.index') }}">美食列表</a>看看吧。
-</p>
-{% endif %}
+
+    {% if message %}<p class="alert ok">{{ message }}</p>{% endif %}
+
+    {% if items %}
+    <p class="results">共 {{ items|length }} 条评论</p>
+    <div class="box">
+      {% for c in items %}
+      <div class="comment-line">
+        <div class="grow">
+          <h3><a href="{{ url_for('web.food_detail', food_id=c.food_id) }}">{{ c.food_name }}</a></h3>
+          <p>{{ c.content }}</p>
+          <div class="meta">
+            <span>{{ c.created_at }}</span>
+            {% if c.status == 0 %}<span class="badge off">已隐藏</span>{% endif %}
+          </div>
+        </div>
+        <form class="inline-form" method="post"
+              action="{{ url_for('web.my_comment_delete', comment_id=c.comment_id) }}">
+          <button type="submit" class="link-btn">删除</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="box empty">
+      {{ icon('comment', 46) }}
+      <h2>还没有发表过评论</h2>
+      <p>在美食详情页写下你的真实感受，评论会集中显示在这里。</p>
+      <a class="btn outline" href="{{ url_for('web.index') }}">去逛逛</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

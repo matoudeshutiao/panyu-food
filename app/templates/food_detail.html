@@ -1,153 +1,142 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon, cover, food_card, price, tag_pills with context %}
+{% set active = 'index' %}
 
-{% block title %}{{ food.name }} · 番禺食光{% endblock %}
+{% block title %}{{ food.name }}{% endblock %}
 
 {% block content %}
-<a class="back" href="{{ url_for('web.index') }}">← 返回列表</a>
+<div class="crumb">
+  <a href="{{ url_for('web.index') }}">首页</a> / <span>{{ food.category or '美食' }}</span> / {{ food.name }}
+</div>
 
-{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if message %}<p class="alert ok">{{ message }}</p>{% endif %}
+{% if error %}<p class="alert">{{ error }}</p>{% endif %}
 
-<article class="detail">
-  <h1>{{ food.name }}</h1>
-
-  <div class="detail-meta">
-    <span class="price">¥{{ '%.0f'|format(food.price_min) }} - ¥{{ '%.0f'|format(food.price_max) }}</span>
-    {% if food.avg_rating %}
-    <span class="rating">★ {{ '%.1f'|format(food.avg_rating) }}（{{ food.rating_count }} 人评价）</span>
-    {% else %}
-    <span class="rating empty">暂无评分</span>
-    {% endif %}
-    {% if current_user %}
-    <form class="favorite-form" method="post"
-          action="{{ url_for('web.toggle_favorite', food_id=food.food_id) }}">
-      <button type="submit" class="favorite-btn {% if is_favorite %}active{% endif %}">
-        {% if is_favorite %}★ 已收藏{% else %}☆ 收藏{% endif %}
-      </button>
-    </form>
-    {% endif %}
+<article class="bookview box">
+  <div class="stage s-food{{ food.food_id % 6 }}">
+    {{ cover(food, label=food.category or (food.tags[0] if food.tags else None)) }}
   </div>
 
-  <div class="card-tags">
-    {% for t in food.tags %}<span class="pill">{{ t }}</span>{% endfor %}
-  </div>
-
-  <dl class="facts">
-    <div><dt>分类</dt><dd>{{ food.category or '—' }}</dd></div>
-    <div><dt>口味</dt><dd>{{ food.taste or '—' }}</dd></div>
-    <div><dt>营业时间</dt><dd>{{ food.business_hours or '—' }}</dd></div>
-    <div><dt>位置</dt><dd>{{ food.location or '—' }}</dd></div>
-    <div><dt>距离</dt><dd>
-      {% if food.distance is not none %}{{ '%.0f'|format(food.distance) }} 米{% else %}—{% endif %}
-    </dd></div>
-  </dl>
-
-  <section class="desc">
-    <h2>简介</h2>
-    <p>{{ food.description or '暂无简介' }}</p>
-  </section>
-
-  <section class="rating-box">
-    <h2>给它打个分</h2>
-    {% if current_user %}
-    <form class="rate-form" method="post"
-          action="{{ url_for('web.rate_food', food_id=food.food_id) }}">
-      <div class="star-input">
-        {% for i in [5, 4, 3, 2, 1] %}
-        <input type="radio" id="star{{ i }}" name="score" value="{{ i }}"
-               {% if my_rating == i %}checked{% endif %} required>
-        <label for="star{{ i }}" title="{{ i }} 星">★</label>
-        {% endfor %}
-      </div>
-      <button type="submit">提交评分</button>
-      {% if my_rating %}
-      <span class="my-rating">你已评 {{ my_rating }} 星，重新提交可修改</span>
-      {% endif %}
-    </form>
-    {% else %}
-    <p class="login-tip">
-      <a href="{{ url_for('web.login_page', next=url_for('web.food_detail', food_id=food.food_id)) }}">登录</a>
-      后即可评分和评论。
-    </p>
-    {% endif %}
-  </section>
-
-  <section class="comments" id="comments">
-    <h2>评论（{{ comment_total }}）</h2>
-
-    {% if current_user %}
-    <form class="comment-form" method="post"
-          action="{{ url_for('web.add_comment', food_id=food.food_id) }}">
-      <textarea name="content" maxlength="500" rows="3"
-                placeholder="说说你的真实感受，最多 500 字" required></textarea>
-      <button type="submit">发表评论</button>
-    </form>
-    {% endif %}
-
-    {% if comments %}
-    <ul class="comment-list">
-      {% for c in comments %}
-      <li class="comment-item">
-        <div class="comment-head">
-          <span class="comment-user">{{ c.username }}</span>
-          <span class="comment-time">{{ c.created_at }}</span>
-          {% if current_user and (current_user.user_id == c.user_id or current_user.role == 1) %}
-          <form class="inline-form" method="post"
-                action="{{ url_for('web.delete_comment', food_id=food.food_id, comment_id=c.comment_id) }}">
-            <button type="submit" class="link-btn">删除</button>
-          </form>
-          {% endif %}
-        </div>
-        <p class="comment-content">{{ c.content }}</p>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="empty small">还没有评论，来做第一个吧。</p>
-    {% endif %}
-
-    {% if comment_total_pages > 1 %}
-    <nav class="pagination">
-      {% if comment_page > 1 %}
-      <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page-1) }}#comments">上一页</a>
-      {% else %}
-      <span class="disabled">上一页</span>
-      {% endif %}
-      <span class="page-info">第 {{ comment_page }} / {{ comment_total_pages }} 页</span>
-      {% if comment_page < comment_total_pages %}
-      <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page+1) }}#comments">下一页</a>
-      {% else %}
-      <span class="disabled">下一页</span>
-      {% endif %}
-    </nav>
-    {% endif %}
-  </section>
-
-  {% if related %}
-  <section class="related">
-    <h2>相关推荐</h2>
-    <div class="grid">
-      {% for f in related %}
-      <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
-        <div class="card-head">
-          <h3>{{ f.name }}</h3>
-          {% if f.avg_rating %}
-          <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
-          {% else %}
-          <span class="rating empty">暂无评分</span>
-          {% endif %}
-        </div>
-        <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
-        <div class="card-tags">
-          {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
-        </div>
-        {% if f.distance is not none %}
-        <p class="distance">{{ '%.0f'|format(f.distance) }} 米</p>
+  <div class="stack">
+    <div class="detail-status">
+      <div class="detail-rating">
+        {% if food.avg_rating %}
+        <span class="star">★</span>
+        <strong>{{ '%.1f'|format(food.avg_rating) }}</strong>
+        <span class="count">· {{ food.rating_count }} 人评价</span>
+        {% else %}
+        <span class="no-rating">暂无评分</span>
         {% endif %}
-      </a>
+      </div>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('web.toggle_favorite', food_id=food.food_id) }}">
+        <button type="submit" class="fav-btn {% if is_favorite %}on{% endif %}"
+                aria-pressed="{{ 'true' if is_favorite else 'false' }}">
+          {{ icon('heart', 17) }}{% if is_favorite %}已收藏{% else %}收藏{% endif %}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="title-block">
+      <h1>{{ food.name }}</h1>
+      <p>{{ food.category or '未分类' }} · 口味 {{ food.taste or '未填写' }}</p>
+    </div>
+
+    <dl>
+      <dt>分类</dt><dd>{{ food.category or '—' }}</dd>
+      <dt>口味</dt><dd>{{ food.taste or '—' }}</dd>
+      <dt>营业时间</dt><dd>{{ food.business_hours or '—' }}</dd>
+      <dt>位置</dt><dd>{{ food.location or '—' }}</dd>
+      <dt>距离</dt><dd>{% if food.distance is not none %}{{ '%.0f'|format(food.distance) }} 米{% else %}—{% endif %}</dd>
+      <dt>价格区间</dt><dd>{{ price(food) }}</dd>
+    </dl>
+
+    <p class="desc">{{ food.description or '暂无简介' }}</p>
+  </div>
+</article>
+
+<section class="detail-section" aria-labelledby="rate-title">
+  <h2 id="rate-title">给它打个分</h2>
+  {% if current_user %}
+  <form class="rate-form" method="post" action="{{ url_for('web.rate_food', food_id=food.food_id) }}">
+    <div class="star-input">
+      {% for i in [5, 4, 3, 2, 1] %}
+      <input type="radio" id="star{{ i }}" name="score" value="{{ i }}"
+             {% if my_rating == i %}checked{% endif %} required>
+      <label for="star{{ i }}" title="{{ i }} 星">★</label>
       {% endfor %}
     </div>
-  </section>
+    <button type="submit" class="btn">提交评分</button>
+    {% if my_rating %}
+    <span class="my-rating">你已评 {{ my_rating }} 星，重新提交可修改</span>
+    {% endif %}
+  </form>
+  {% else %}
+  <p class="login-tip">
+    <a href="{{ url_for('web.login_page', next=url_for('web.food_detail', food_id=food.food_id)) }}">登录</a>
+    后即可评分和评论。
+  </p>
   {% endif %}
-</article>
+</section>
+
+<section class="detail-section" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">评论（{{ comment_total }}）</h2>
+
+  {% if current_user %}
+  <form class="comment-form" method="post" action="{{ url_for('web.add_comment', food_id=food.food_id) }}">
+    <textarea name="content" maxlength="500" rows="3" placeholder="说说你的真实感受，最多 500 字" required></textarea>
+    <button type="submit" class="btn">发表评论</button>
+  </form>
+  {% endif %}
+
+  {% if comments %}
+  <ul class="comment-list">
+    {% for c in comments %}
+    <li class="comment-item">
+      <div class="comment-head">
+        <span class="comment-user">{{ c.username }}</span>
+        <span class="comment-time">{{ c.created_at }}</span>
+        {% if current_user and (current_user.user_id == c.user_id or current_user.role == 1) %}
+        <form class="inline-form" method="post"
+              action="{{ url_for('web.delete_comment', food_id=food.food_id, comment_id=c.comment_id) }}">
+          <button type="submit" class="link-btn">删除</button>
+        </form>
+        {% endif %}
+      </div>
+      <p class="comment-content">{{ c.content }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-inline">还没有评论，来做第一个吧。</p>
+  {% endif %}
+
+  {% if comment_total_pages > 1 %}
+  <nav class="pagination" aria-label="评论分页">
+    {% if comment_page > 1 %}
+    <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page - 1) }}#comments">上一页</a>
+    {% else %}
+    <span class="disabled">上一页</span>
+    {% endif %}
+    <span class="page-info">第 {{ comment_page }} / {{ comment_total_pages }} 页</span>
+    {% if comment_page < comment_total_pages %}
+    <a href="{{ url_for('web.food_detail', food_id=food.food_id, comment_page=comment_page + 1) }}#comments">下一页</a>
+    {% else %}
+    <span class="disabled">下一页</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+{% if related %}
+<section class="related" aria-labelledby="related-title">
+  <h2 id="related-title">相关推荐</h2>
+  <div class="grid four">
+    {% for f in related %}
+    {{ food_card(f) }}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

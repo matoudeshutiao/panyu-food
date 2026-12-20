@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-
-{% block title %}无权访问 · 番禺食光{% endblock %}
+{% from 'ui.html' import icon with context %}
+{% block title %}无权访问{% endblock %}
 
 {% block content %}
-<div class="not-found">
-  <h1>403</h1>
+<div class="box empty">
+  {{ icon('lock', 52) }}
+  <h2>403 · 无权访问</h2>
   <p>这个页面只有管理员可以访问。</p>
-  <a class="recommend-btn" href="{{ url_for('web.index') }}">回到美食列表</a>
+  <a class="btn outline" href="{{ url_for('web.index') }}">回到首页</a>
 </div>
 {% endblock %}

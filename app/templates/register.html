@@ -1,32 +1,33 @@
 {% extends "base.html" %}
-
-{% block title %}注册 · 番禺食光{% endblock %}
+{% block title %}注册{% endblock %}
 
 {% block content %}
-<div class="auth-card">
-  <h1>注册</h1>
-
-  {% if error %}
-  <p class="error-msg">{{ error }}</p>
-  {% endif %}
-
-  <form class="auth-form" method="post" action="{{ url_for('web.register_submit') }}">
-    <label>用户名
-      <input type="text" name="username" value="{{ username }}" required minlength="3"
-             placeholder="至少 3 个字符" autofocus>
+<section class="auth box">
+  <aside>
+    <div class="auth-brand">番禺食光</div>
+    <p>暨大番禺校区 · 校园美食推荐</p>
+  </aside>
+  <form method="post" action="{{ url_for('web.register_submit') }}">
+    <h1>注册新账号</h1>
+    {% if error %}<p class="alert">{{ error }}</p>{% endif %}
+    <label>用户名（至少 3 个字符）
+      <input class="input" type="text" name="username" value="{{ username }}"
+             placeholder="请输入用户名" minlength="3" required autofocus autocomplete="username">
     </label>
-    <label>邮箱（可选）
-      <input type="email" name="email" value="{{ email }}" placeholder="name@example.com">
+    <label>邮箱（选填）
+      <input class="input" type="email" name="email" value="{{ email }}"
+             placeholder="用于展示与联系" autocomplete="email">
     </label>
-    <label>密码
-      <input type="password" name="password" required minlength="6" placeholder="至少 6 个字符">
+    <label>密码（至少 6 位）
+      <input class="input" type="password" name="password"
+             placeholder="请输入密码" minlength="6" required autocomplete="new-password">
     </label>
     <label>确认密码
-      <input type="password" name="confirm" required minlength="6">
+      <input class="input" type="password" name="confirm"
+             placeholder="请再次输入密码" minlength="6" required autocomplete="new-password">
     </label>
-    <button type="submit">注册</button>
+    <button class="btn" type="submit">注册</button>
+    <a class="auth-link" href="{{ url_for('web.login_page') }}">已有账号？去登录</a>
   </form>
-
-  <p class="auth-tip">已有账号？<a href="{{ url_for('web.login_page') }}">去登录</a></p>
-</div>
+</section>
 {% endblock %}

@@ -1,0 +1,110 @@
+{# 通用 UI 宏：线性图标、餐盘封面、价格、评分、标签、美食卡片、个人中心侧栏 #}
+
+{% macro icon(kind, size=18) -%}
+{%- set paths = {
+  'down': 'm6 9 6 6 6-6',
+  'search': 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',
+  'user': 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0zM4 21v-2q1-5 8-5t8 5v2',
+  'heart': 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  'check': 'M4 12l5 5 11-11',
+  'close': 'M6 6l12 12M6 18 18 6',
+  'info': 'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+  'tune': 'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  'sort': 'M3 5h14M3 11h10M3 17h6M18 10v11m-4-4 4 4 4-4',
+  'arrow': 'M4 12h16m-7-7 7 7-7 7',
+  'back': 'M20 12H4m7-7-7 7 7 7',
+  'plus': 'M12 4v16M4 12h16',
+  'bowl': 'M4 11h16c0 5-3.6 8-8 8s-8-3-8-8zM8 8c-.8-1.2.8-1.8 0-3M12 7c-.8-1.2.8-1.8 0-3M16 8c-.8-1.2.8-1.8 0-3',
+  'comment': 'M4 5h16v11H9l-5 4z',
+  'history': 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2',
+  'settings': 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l1.8 1.4-1.5 2.6-2.2-.6-1.9 1.1-.3 2.3h-3l-.3-2.3-1.9-1.1-2.2.6-1.5-2.6L7 12l-1.8-1.4 1.5-2.6 2.2.6 1.9-1.1.3-2.3h3l.3 2.3 1.9 1.1 2.2-.6 1.5 2.6z',
+  'logout': 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  'star': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  'edit': 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  'trash': 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
+  'clock': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  'tag': 'M4 4h7l9 9-7 7-9-9zM8 8v.1',
+  'shield': 'M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z',
+  'lock': 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  'mail': 'M4 6h16v12H4zM4 7l8 6 8-6',
+  'chart': 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-8',
+  'grid': 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  'save': 'M4 4h14l3 3v14H3V4zM8 4v6h8V4M8 21v-7h8v7',
+  'users': 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-2c0-3 3-5 7-5s7 2 7 5v2M17 4a3 3 0 0 1 0 6M22 21v-2c0-2-1.5-3.5-4-4',
+  'download': 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14'
+} %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths.get(kind, paths['info']) }}"/></svg>
+{%- endmacro %}
+
+{# 六种餐具插画，按 food_id 轮换；颜色继承 .dish 的 currentColor #}
+{% macro dish(kind) -%}
+{%- if kind == 0 -%}
+<path d="M14 56h72c0 22-15 34-36 34S14 78 14 56z"/><path d="M22 56c4-17 15-25 28-25s24 8 28 25"/><path d="M30 50c7-5 14-5 20 0s13 5 20 0"/><path d="M62 26 80 12M68 24l16-12"/><path d="M40 26c-3-5 3-7 0-12M50 22c-3-5 3-7 0-12"/>
+{%- elif kind == 1 -%}
+<path d="M22 52h56c0 18-12 28-28 28S22 70 22 52z"/><path d="M16 52h68"/><circle cx="38" cy="66" r="4"/><circle cx="52" cy="70" r="3"/><circle cx="62" cy="62" r="4"/><path d="M34 38c-3-5 3-7 0-12M50 36c-3-5 3-7 0-12M66 38c-3-5 3-7 0-12"/>
+{%- elif kind == 2 -%}
+<path d="M30 34h40l-5 46H35z"/><path d="M30 34c10-6 30-6 40 0"/><path d="M52 16v18"/><path d="M74 30l12 42"/><path d="M80 28l10 40"/><circle cx="44" cy="54" r="3"/><circle cx="60" cy="62" r="3"/>
+{%- else -%}
+<path d="M30 44h40v26c0 8-9 12-20 12s-20-4-20-12z"/><path d="M30 44c8-5 32-5 40 0"/><path d="M38 36c4-3 8-3 12 0s8 3 12 0"/><path d="M42 28c-3-4 2-6 0-10M58 28c-3-4 2-6 0-10"/><path d="M74 52l8 16M82 50l6 18"/>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro cover(f, label=None) -%}
+<span class="cover" aria-hidden="true">
+  <svg class="dish" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{{ dish((f.food_id or 0) % 4) }}</svg>
+  <span class="ct">{{ (f.name or '食')[:1] }}</span>
+  <span class="ca">{{ label or (f.tags[0] if f.tags else '食光') }}</span>
+</span>
+{%- endmacro %}
+
+{% macro price(f) -%}
+<span class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</span>
+{%- endmacro %}
+
+{% macro rating(f) -%}
+{%- if f.avg_rating -%}
+<span class="rating-num" title="平均 {{ f.avg_rating }} 分"><b>★</b> {{ '%.1f'|format(f.avg_rating) }}</span>
+{%- else -%}
+<span class="no-rating">暂无评分</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro tag_pills(f) -%}
+{%- if f.tags -%}
+<div class="card-tags">{% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro food_card(f, keyword=None, note=None) -%}
+<article class="card volume">
+  <div class="stage s-food{{ f.food_id % 6 }}">
+    <a href="{{ url_for('web.food_detail', food_id=f.food_id) }}" aria-label="查看 {{ f.name }}">{{ cover(f) }}</a>
+  </div>
+  <div class="copy">
+    <h3 title="{{ f.name }}"><a href="{{ url_for('web.food_detail', food_id=f.food_id) }}">{{ f.name|highlight(keyword) if keyword else f.name }}</a></h3>
+    <p class="byline">{% if f.distance is not none %}距你 {{ '%.0f'|format(f.distance) }} 米{% else %}校园美食{% endif %}</p>
+    {{ tag_pills(f) }}
+    {% if note %}<p class="card-note" title="{{ note }}">{{ note }}</p>{% endif %}
+    <div class="cardfoot">{{ price(f) }}{{ rating(f) }}</div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro shelf(active) -%}
+<aside class="shelf">
+  <div class="identity">
+    <h1>我的食光</h1>
+    <div><strong>{{ current_user.username if current_user else '访客' }}</strong> · {{ '管理员' if current_user and current_user.role == 1 else '学生' }}</div>
+    <small>读者编号 {{ '%06d'|format(current_user.user_id) if current_user else '------' }}</small>
+  </div>
+  <div class="shelf-links" role="navigation" aria-label="个人中心">
+    <a href="{{ url_for('web.favorites') }}" {% if active == 'favorites' %}aria-current="page"{% endif %}>{{ icon('heart', 16) }}我的收藏</a>
+    <a href="{{ url_for('web.my_comments') }}" {% if active == 'my_comments' %}aria-current="page"{% endif %}>{{ icon('comment', 16) }}我的评论</a>
+    <a href="{{ url_for('web.history') }}" {% if active == 'history' %}aria-current="page"{% endif %}>{{ icon('history', 16) }}浏览历史</a>
+    <a href="{{ url_for('web.settings') }}" {% if active == 'settings' %}aria-current="page"{% endif %}>{{ icon('settings', 16) }}偏好设置</a>
+    {% if current_user and current_user.role == 1 %}
+    <a href="{{ url_for('web.admin_home') }}" {% if active == 'admin' %}aria-current="page"{% endif %}>{{ icon('shield', 16) }}管理后台</a>
+    {% endif %}
+  </div>
+</aside>
+{%- endmacro %}

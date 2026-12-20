@@ -1,102 +1,87 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon with context %}
+{% set active = 'admin' %}
 
-{% block title %}管理后台 · 番禺食光{% endblock %}
+{% block title %}管理后台{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1 class="page-title">管理后台</h1>
-  <div class="page-actions">
-    <a class="export-btn" href="{{ url_for('web.admin_export_foods') }}">导出美食 CSV</a>
-    <a class="export-btn" href="{{ url_for('web.admin_export_comments') }}">导出评论 CSV</a>
-    <a class="primary-link" href="{{ url_for('web.admin_food_new') }}">+ 新增美食</a>
+<div class="heading">
+  <h1>管理后台</h1>
+  <div class="row">
+    <a class="btn outline small" href="{{ url_for('web.admin_export_foods') }}">{{ icon('download', 15) }}导出美食 CSV</a>
+    <a class="btn outline small" href="{{ url_for('web.admin_export_comments') }}">{{ icon('download', 15) }}导出评论 CSV</a>
+    <a class="btn small" href="{{ url_for('web.admin_food_new') }}">{{ icon('plus', 15) }}新增美食</a>
   </div>
 </div>
 
-{% if message %}<p class="flash ok">{{ message }}</p>{% endif %}
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if message %}<p class="alert ok">{{ message }}</p>{% endif %}
+{% if error %}<p class="alert">{{ error }}</p>{% endif %}
 
-<div class="stats">
-  <div class="stat">
-    <span class="stat-num">{{ overview.food_total }}</span>
-    <span class="stat-label">美食总数</span>
-  </div>
-  <div class="stat">
-    <span class="stat-num">{{ overview.food_online }}</span>
-    <span class="stat-label">已上架</span>
-  </div>
-  <div class="stat">
-    <span class="stat-num">{{ overview.user_total }}</span>
-    <span class="stat-label">注册用户</span>
-  </div>
-  <div class="stat">
-    <span class="stat-num">{{ overview.comment_total }}</span>
-    <span class="stat-label">评论总数</span>
-  </div>
-  <div class="stat">
-    <span class="stat-num">{{ overview.comment_hidden }}</span>
-    <span class="stat-label">已隐藏评论</span>
-  </div>
+<div class="metrics">
+  <div><span>美食总数</span><p><strong>{{ overview.food_total }}</strong> 道</p></div>
+  <div><span>已上架</span><p><strong>{{ overview.food_online }}</strong> 道</p></div>
+  <div><span>注册用户</span><p><strong>{{ overview.user_total }}</strong> 人</p></div>
+  <div><span>评论总数</span><p><strong>{{ overview.comment_total }}</strong> 条</p></div>
+  <div><span>已隐藏评论</span><p><strong>{{ overview.comment_hidden }}</strong> 条</p></div>
 </div>
 
-<section class="admin-panel">
-  <h2>数据概览</h2>
-  <div class="charts">
-    <div class="chart">
-      <h3>分类分布</h3>
-      {% for c in charts.categories %}
-      <div class="chart-row">
-        <span class="chart-label">{{ c.name }}</span>
-        <div class="chart-track"><div class="chart-bar" style="width: {{ c.percent }}%"></div></div>
-        <span class="chart-value">{{ c.count }}</span>
-      </div>
-      {% else %}
-      <p class="empty small">暂无数据</p>
-      {% endfor %}
+<div class="reports">
+  <section class="box report" aria-labelledby="chart-cat">
+    <header><h2 id="chart-cat">分类分布</h2><span>各分类菜品数量</span></header>
+    {% for c in charts.categories %}
+    <div class="bar">
+      <span class="bar-name" title="{{ c.name }}">{{ c.name }}</span>
+      <span class="bar-track"><i class="bar-fill" style="--p: {{ c.percent }}%"></i></span>
+      <span class="bar-val">{{ c.count }}</span>
     </div>
+    {% else %}
+    <p class="empty-inline">暂无数据</p>
+    {% endfor %}
+  </section>
 
-    <div class="chart">
-      <h3>评分排行</h3>
-      {% for r in charts.top_rated %}
-      <div class="chart-row">
-        <span class="chart-label">{{ r.name }}</span>
-        <div class="chart-track"><div class="chart-bar alt" style="width: {{ r.percent }}%"></div></div>
-        <span class="chart-value">{{ '%.1f'|format(r.avg) }}</span>
-      </div>
-      {% else %}
-      <p class="empty small">暂无评分数据</p>
-      {% endfor %}
+  <section class="box report" aria-labelledby="chart-rank">
+    <header><h2 id="chart-rank">评分排行</h2><span>上架菜品平均分前 5</span></header>
+    {% for r in charts.top_rated %}
+    <div class="bar">
+      <span class="rank-no">{{ '%02d'|format(loop.index) }}</span>
+      <span class="bar-name" title="{{ r.name }}">{{ r.name }}</span>
+      <span class="bar-track"><i class="bar-fill alt" style="--p: {{ r.percent }}%"></i></span>
+      <span class="bar-val">{{ '%.1f'|format(r.avg) }}</span>
     </div>
-  </div>
-</section>
+    {% else %}
+    <p class="empty-inline">暂无评分数据</p>
+    {% endfor %}
+  </section>
+</div>
 
-<section class="admin-panel">
-  <h2>美食管理</h2>
-  <div class="table-wrap">
-    <table class="admin-table">
+<div class="tabbar" role="tablist" data-tabbar>
+  <button type="button" class="tab-btn" role="tab" data-tab="tab-foods" aria-selected="true">美食管理</button>
+  <button type="button" class="tab-btn" role="tab" data-tab="tab-users" aria-selected="false">用户管理</button>
+  <button type="button" class="tab-btn" role="tab" data-tab="tab-comments" aria-selected="false">评论管理</button>
+</div>
+
+<section class="tab-panel" id="tab-foods" role="tabpanel">
+  <h2 class="section-head">美食管理</h2>
+  <div class="box table-wrap">
+    <table class="table">
       <thead>
-        <tr>
-          <th>ID</th><th>名称</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th>
-        </tr>
+        <tr><th>ID</th><th>名称</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th></tr>
       </thead>
       <tbody>
         {% for f in foods %}
         <tr>
           <td>{{ f.food_id }}</td>
-          <td>{{ f.name }}</td>
+          <td class="nowrap"><strong>{{ f.name }}</strong></td>
           <td>{{ f.category }}</td>
-          <td>¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</td>
+          <td class="nowrap">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</td>
+          <td>{% if f.status == 1 %}<span class="badge ok">上架</span>{% else %}<span class="badge off">下架</span>{% endif %}</td>
           <td>
-            {% if f.status == 1 %}<span class="badge ok">上架</span>
-            {% else %}<span class="badge off">下架</span>{% endif %}
-          </td>
-          <td class="nowrap">
-            <a class="link-btn" href="{{ url_for('web.admin_food_edit', food_id=f.food_id) }}">编辑</a>
-            <form class="inline-form" method="post"
-                  action="{{ url_for('web.admin_toggle_food', food_id=f.food_id) }}">
-              <button type="submit" class="link-btn">
-                {% if f.status == 1 %}下架{% else %}上架{% endif %}
-              </button>
-            </form>
+            <div class="row-actions">
+              <a class="link-btn accent" href="{{ url_for('web.admin_food_edit', food_id=f.food_id) }}">编辑</a>
+              <form method="post" action="{{ url_for('web.admin_toggle_food', food_id=f.food_id) }}">
+                <button type="submit" class="link-btn accent">{% if f.status == 1 %}下架{% else %}上架{% endif %}</button>
+              </form>
+            </div>
           </td>
         </tr>
         {% endfor %}
@@ -105,37 +90,27 @@
   </div>
 </section>
 
-<section class="admin-panel">
-  <h2>用户管理</h2>
-  <div class="table-wrap">
-    <table class="admin-table">
+<section class="tab-panel" id="tab-users" role="tabpanel">
+  <h2 class="section-head">用户管理</h2>
+  <div class="box table-wrap">
+    <table class="table">
       <thead>
-        <tr>
-          <th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>操作</th>
-        </tr>
+        <tr><th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>操作</th></tr>
       </thead>
       <tbody>
         {% for u in users %}
-        <tr {% if u.status == 0 %}class="row-hidden"{% endif %}>
+        <tr {% if u.status == 0 %}class="row-dim"{% endif %}>
           <td>{{ u.user_id }}</td>
-          <td>{{ u.username }}</td>
+          <td class="nowrap"><strong>{{ u.username }}</strong></td>
           <td>{{ u.email or '—' }}</td>
           <td>{% if u.role == 1 %}管理员{% else %}学生{% endif %}</td>
-          <td>
-            {% if u.status == 1 %}<span class="badge ok">正常</span>
-            {% else %}<span class="badge off">已禁用</span>{% endif %}
-          </td>
+          <td>{% if u.status == 1 %}<span class="badge ok">正常</span>{% else %}<span class="badge off">已禁用</span>{% endif %}</td>
           <td>
             {% if u.role != 1 %}
-            <form class="inline-form" method="post"
-                  action="{{ url_for('web.admin_toggle_user', user_id=u.user_id) }}">
-              <button type="submit" class="link-btn">
-                {% if u.status == 1 %}禁用{% else %}启用{% endif %}
-              </button>
+            <form method="post" action="{{ url_for('web.admin_toggle_user', user_id=u.user_id) }}">
+              <button type="submit" class="link-btn accent">{% if u.status == 1 %}禁用{% else %}启用{% endif %}</button>
             </form>
-            {% else %}
-            —
-            {% endif %}
+            {% else %}—{% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -144,47 +119,38 @@
   </div>
 </section>
 
-<section class="admin-panel">
-  <h2>评论管理</h2>
-  {% if comments %}
-  <div class="table-wrap">
-    <table class="admin-table">
+<section class="tab-panel" id="tab-comments" role="tabpanel">
+  <h2 class="section-head">评论管理</h2>
+  <div class="box table-wrap">
+    <table class="table">
       <thead>
-        <tr>
-          <th>用户</th><th>菜品</th><th>内容</th><th>时间</th><th>状态</th><th>操作</th>
-        </tr>
+        <tr><th>用户</th><th>菜品</th><th>内容</th><th>时间</th><th>状态</th><th>操作</th></tr>
       </thead>
       <tbody>
         {% for c in comments %}
-        <tr {% if c.status == 0 %}class="row-hidden"{% endif %}>
+        <tr {% if c.status == 0 %}class="row-dim"{% endif %}>
           <td class="nowrap">{{ c.username }}</td>
           <td class="nowrap">{{ c.food_name }}</td>
-          <td class="content-cell">{{ c.content }}</td>
+          <td class="wrap-cell">{{ c.content }}</td>
           <td class="nowrap">{{ c.created_at }}</td>
+          <td>{% if c.status == 1 %}<span class="badge ok">正常</span>{% else %}<span class="badge off">已隐藏</span>{% endif %}</td>
           <td>
-            {% if c.status == 1 %}<span class="badge ok">正常</span>
-            {% else %}<span class="badge off">已隐藏</span>{% endif %}
-          </td>
-          <td class="nowrap">
-            <form class="inline-form" method="post"
-                  action="{{ url_for('web.admin_comment_status', comment_id=c.comment_id) }}">
-              <input type="hidden" name="status" value="{% if c.status == 1 %}0{% else %}1{% endif %}">
-              <button type="submit" class="link-btn">
-                {% if c.status == 1 %}隐藏{% else %}恢复{% endif %}
-              </button>
-            </form>
-            <form class="inline-form" method="post"
-                  action="{{ url_for('web.admin_delete_comment', comment_id=c.comment_id) }}">
-              <button type="submit" class="link-btn danger">删除</button>
-            </form>
+            <div class="row-actions">
+              <form method="post" action="{{ url_for('web.admin_comment_status', comment_id=c.comment_id) }}">
+                <input type="hidden" name="status" value="{% if c.status == 1 %}0{% else %}1{% endif %}">
+                <button type="submit" class="link-btn accent">{% if c.status == 1 %}隐藏{% else %}恢复{% endif %}</button>
+              </form>
+              <form method="post" action="{{ url_for('web.admin_delete_comment', comment_id=c.comment_id) }}">
+                <button type="submit" class="link-btn">删除</button>
+              </form>
+            </div>
           </td>
         </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-inline">暂无评论</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% else %}
-  <p class="empty small">暂无评论。</p>
-  {% endif %}
 </section>
 {% endblock %}

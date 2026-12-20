@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-
-{% block title %}登录 · 番禺食光{% endblock %}
+{% block title %}登录{% endblock %}
 
 {% block content %}
-<div class="auth-card">
-  <h1>登录</h1>
-
-  {% if error %}
-  <p class="error-msg">{{ error }}</p>
-  {% endif %}
-
-  <form class="auth-form" method="post" action="{{ url_for('web.login_submit') }}">
+<section class="auth box">
+  <aside>
+    <div class="auth-brand">番禺食光</div>
+    <p>暨大番禺校区 · 校园美食推荐</p>
+  </aside>
+  <form method="post" action="{{ url_for('web.login_submit') }}">
     <input type="hidden" name="next" value="{{ next or '' }}">
+    <h1>登录食光</h1>
+    {% if error %}<p class="alert">{{ error }}</p>{% endif %}
     <label>用户名
-      <input type="text" name="username" value="{{ username }}" required autofocus>
+      <input class="input" type="text" name="username" value="{{ username }}"
+             placeholder="请输入用户名" required autofocus autocomplete="username">
     </label>
     <label>密码
-      <input type="password" name="password" required>
+      <input class="input" type="password" name="password"
+             placeholder="请输入密码" required autocomplete="current-password">
     </label>
-    <button type="submit">登录</button>
+    <button class="btn" type="submit">登录</button>
+    <a class="auth-link" href="{{ url_for('web.register_page') }}">还没有账号？去注册</a>
   </form>
-
-  <p class="auth-tip">还没有账号？<a href="{{ url_for('web.register_page') }}">去注册</a></p>
-</div>
+</section>
 {% endblock %}

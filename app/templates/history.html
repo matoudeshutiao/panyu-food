@@ -1,41 +1,48 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon, cover, price, rating, shelf with context %}
+{% set active = 'history' %}
 
-{% block title %}浏览历史 · 番禺食光{% endblock %}
+{% block title %}浏览历史{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1 class="page-title">浏览历史</h1>
-  {% if items %}
-  <form method="post" action="{{ url_for('web.clear_history') }}">
-    <button type="submit" class="link-btn">清空历史</button>
-  </form>
-  {% endif %}
-</div>
-<p class="result-count">最近 {{ items|length }} 条</p>
-
-{% if items %}
-<div class="grid">
-  {% for f in items %}
-  <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
-    <div class="card-head">
-      <h3>{{ f.name }}</h3>
-      {% if f.avg_rating %}
-      <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
-      {% else %}
-      <span class="rating empty">暂无评分</span>
+<div class="reader-layout">
+  {{ shelf('history') }}
+  <section class="reader-content">
+    <div class="heading">
+      <h2>浏览历史</h2>
+      {% if items %}
+      <form method="post" action="{{ url_for('web.clear_history') }}">
+        <button type="submit" class="link-btn">清空历史</button>
+      </form>
       {% endif %}
+      <a class="link" href="{{ url_for('web.index') }}">返回首页 {{ icon('arrow', 15) }}</a>
     </div>
-    <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
-    <div class="card-tags">
-      {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
+
+    {% if items %}
+    <p class="results">最近 {{ items|length }} 条</p>
+    <div class="box">
+      {% for f in items %}
+      <div class="line">
+        <a class="mini" href="{{ url_for('web.food_detail', food_id=f.food_id) }}" aria-label="查看 {{ f.name }}">{{ cover(f) }}</a>
+        <div class="grow">
+          <h3><a href="{{ url_for('web.food_detail', food_id=f.food_id) }}">{{ f.name }}</a></h3>
+          <p class="muted">浏览于 {{ f.viewed_at }}</p>
+        </div>
+        <div class="row">
+          {{ price(f) }}
+          {{ rating(f) }}
+        </div>
+      </div>
+      {% endfor %}
     </div>
-    <p class="distance">浏览于 {{ f.viewed_at }}</p>
-  </a>
-  {% endfor %}
+    {% else %}
+    <div class="box empty">
+      {{ icon('history', 46) }}
+      <h2>还没有浏览记录</h2>
+      <p>看看美食列表，最近浏览过的菜品会按时间记录在这里。</p>
+      <a class="btn outline" href="{{ url_for('web.index') }}">去逛逛</a>
+    </div>
+    {% endif %}
+  </section>
 </div>
-{% else %}
-<p class="empty">
-  还没有浏览记录，去<a class="inline-link" href="{{ url_for('web.index') }}">美食列表</a>逛逛吧。
-</p>
-{% endif %}
 {% endblock %}

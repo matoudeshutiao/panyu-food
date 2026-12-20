@@ -1,109 +1,125 @@
 {% extends "base.html" %}
+{% from 'ui.html' import icon, food_card with context %}
+{% set active = 'index' %}
 
-{% block title %}美食列表 · 番禺食光{% endblock %}
+{% block title %}美食列表{% endblock %}
 
 {% block content %}
+<section class="hero">
+  <div class="orb" aria-hidden="true"></div>
+  <h1>食光检索</h1>
+
+  <form id="lookup" class="lookup" method="get" action="{{ url_for('web.index') }}" role="search">
+    {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
+    <input type="search" name="keyword" value="{{ filters.keyword or '' }}"
+           placeholder="搜索美食名称，如 拉面、烧腊、双皮奶" aria-label="搜索美食名称">
+    <label class="pick">
+      <select name="category" aria-label="分类">
+        <option value="">全部分类</option>
+        {% for c in categories %}
+        <option value="{{ c.category_id }}" {% if filters.category == c.category_id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      {{ icon('down', 14) }}
+    </label>
+    <label class="pick">
+      <select name="sort" aria-label="排序">
+        <option value="">默认排序</option>
+        <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+        <option value="distance_asc" {% if filters.sort == 'distance_asc' %}selected{% endif %}>距离最近</option>
+        <option value="rating_desc" {% if filters.sort == 'rating_desc' %}selected{% endif %}>评分从高到低</option>
+      </select>
+      {{ icon('down', 14) }}
+    </label>
+    <button class="btn" type="submit" aria-label="搜索">{{ icon('search', 19) }}<span>搜索</span></button>
+  </form>
+
+  <div class="hero-row">
+    <button type="button" id="recommend-btn" class="recommend-cta" data-tag="{{ filters.tag or '' }}">
+      {{ icon('bowl', 18) }}今天吃什么
+    </button>
+    <div class="hot">热门检索
+      {% for word in ['拉面', '烧腊', '双皮奶', '麻辣烫', '果汁'] %}
+      <a href="{{ url_for('web.index', keyword=word) }}">{{ word }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="shortcuts">
+  <a href="{{ url_for('web.favorites') }}">{{ icon('heart', 17) }}我的收藏</a>
+  <a href="{{ url_for('web.my_comments') }}">{{ icon('comment', 17) }}我的评论</a>
+  <a href="{{ url_for('web.history') }}">{{ icon('history', 17) }}浏览历史</a>
+  <a href="{{ url_for('web.settings') }}">{{ icon('settings', 17) }}偏好设置</a>
+</div>
+
 {% if personalized %}
-<section class="personal-block">
-  <div class="personal-head">
-    <h2>为你推荐</h2>
-    <span class="personal-tip">根据你的收藏、评分与浏览历史</span>
+<section aria-labelledby="personal-title">
+  <div class="section-head">
+    <h2 id="personal-title">为你推荐</h2>
+    <span class="muted">根据你的收藏、评分与浏览历史</span>
   </div>
   <div class="grid">
     {% for f in personalized %}
-    <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
-      <div class="card-head">
-        <h3>{{ f.name }}</h3>
-        {% if f.avg_rating %}
-        <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
-        {% else %}
-        <span class="rating empty">暂无评分</span>
-        {% endif %}
-      </div>
-      <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
-      <div class="card-tags">
-        {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
-      </div>
-      <p class="distance">{{ f.reason }}</p>
-    </a>
+    {{ food_card(f, note=f.reason) }}
     {% endfor %}
   </div>
 </section>
 {% endif %}
 
-<div class="recommend-bar">
-  <button type="button" id="recommend-btn" class="recommend-btn"
-          data-tag="{{ filters.tag or '' }}">🎲 今天吃什么</button>
-  <span class="recommend-hint">
-    {% if filters.tag %}在当前「{{ filters.tag }}」标签下{% endif %}随机挑一条，替你解决选择困难
-  </span>
+<div class="tools" id="catalog">
+  <div class="tabs" aria-label="按分类筛选">
+    <a href="{{ url_for('web.index') }}{% if filters.tag or filters.keyword or filters.sort or filters.price_min is not none or filters.price_max is not none %}?{% if filters.tag %}tag={{ filters.tag|urlencode }}{% endif %}{% if filters.keyword %}{% if filters.tag %}&{% endif %}keyword={{ filters.keyword|urlencode }}{% endif %}{% if filters.sort %}{% if filters.tag or filters.keyword %}&{% endif %}sort={{ filters.sort }}{% endif %}{% if filters.price_min is not none %}{% if filters.tag or filters.keyword or filters.sort %}&{% endif %}price_min={{ filters.price_min }}{% endif %}{% if filters.price_max is not none %}{% if filters.tag or filters.keyword or filters.sort or filters.price_min is not none %}&{% endif %}price_max={{ filters.price_max }}{% endif %}{% endif %}"
+       class="{% if not filters.category %}selected{% endif %}">全部</a>
+    {% for c in categories %}
+    <a href="{{ url_for('web.index') }}?category={{ c.category_id }}{% if filters.tag %}&tag={{ filters.tag|urlencode }}{% endif %}{% if filters.keyword %}&keyword={{ filters.keyword|urlencode }}{% endif %}{% if filters.sort %}&sort={{ filters.sort }}{% endif %}{% if filters.price_min is not none %}&price_min={{ filters.price_min }}{% endif %}{% if filters.price_max is not none %}&price_max={{ filters.price_max }}{% endif %}"
+       class="{% if filters.category == c.category_id %}selected{% endif %}">{{ c.name }}</a>
+    {% endfor %}
+  </div>
 </div>
 
-<form class="filters" method="get" action="{{ url_for('web.index') }}">
-  <input class="search" type="text" name="keyword" value="{{ filters.keyword or '' }}"
-         placeholder="搜索美食名称">
-  <select name="category">
-    <option value="">全部分类</option>
-    {% for c in categories %}
-    <option value="{{ c.category_id }}" {% if filters.category == c.category_id %}selected{% endif %}>
-      {{ c.name }}
-    </option>
-    {% endfor %}
-  </select>
-  <input type="number" name="price_min" value="{{ filters.price_min or '' }}"
-         placeholder="最低价" min="0" step="1">
-  <input type="number" name="price_max" value="{{ filters.price_max or '' }}"
-         placeholder="最高价" min="0" step="1">
-  <select name="sort">
-    <option value="">默认排序</option>
-    <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
-    <option value="distance_asc" {% if filters.sort == 'distance_asc' %}selected{% endif %}>距离最近</option>
-    <option value="rating_desc" {% if filters.sort == 'rating_desc' %}selected{% endif %}>评分从高到低</option>
-  </select>
-  <button type="submit">筛选</button>
-  <a class="reset" href="{{ url_for('web.index') }}">重置</a>
-</form>
-
-<div class="tag-row">
-  <span class="tag-label">标签</span>
-  <a class="tag {% if not filters.tag %}active{% endif %}"
+<div class="chips" aria-label="按标签筛选">
+  <span class="muted">标签</span>
+  <a class="chip {% if not filters.tag %}selected{% endif %}"
      href="{{ url_for('web.index') }}{% if preserved_without_tag %}?{{ preserved_without_tag }}{% endif %}">全部</a>
   {% for t in tags %}
-  <a class="tag {% if filters.tag == t.name %}active{% endif %}"
+  <a class="chip {% if filters.tag == t.name %}selected{% endif %}"
      href="{{ url_for('web.index') }}?tag={{ t.name|urlencode }}{% if preserved_without_tag %}&{{ preserved_without_tag }}{% endif %}">{{ t.name }}</a>
   {% endfor %}
 </div>
 
-<p class="result-count">共 {{ result.total }} 条美食</p>
+<details class="advanced" {% if filters.price_min is not none or filters.price_max is not none %}open{% endif %}>
+  <summary class="filter">{{ icon('tune', 16) }}高级筛选 · 价格区间</summary>
+  <form class="advanced-body" method="get" action="{{ url_for('web.index') }}">
+    {% if filters.keyword %}<input type="hidden" name="keyword" value="{{ filters.keyword }}">{% endif %}
+    {% if filters.category %}<input type="hidden" name="category" value="{{ filters.category }}">{% endif %}
+    {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
+    {% if filters.sort %}<input type="hidden" name="sort" value="{{ filters.sort }}">{% endif %}
+    <label>最低价<input class="input" type="number" name="price_min" min="0" step="1"
+           value="{{ filters.price_min if filters.price_min is not none else '' }}"></label>
+    <label>最高价<input class="input" type="number" name="price_max" min="0" step="1"
+           value="{{ filters.price_max if filters.price_max is not none else '' }}"></label>
+    <button class="btn" type="submit">应用筛选</button>
+    <a class="link" href="{{ url_for('web.index') }}">重置</a>
+  </form>
+</details>
+
+<div class="results row">
+  <strong>共 {{ result.total }} 条美食</strong>
+  {% if filters.keyword or filters.tag or filters.category or filters.sort or filters.price_min is not none or filters.price_max is not none %}
+  <a href="{{ url_for('web.index') }}">清空条件</a>
+  {% endif %}
+</div>
 
 {% if result.list %}
 <div class="grid">
   {% for f in result.list %}
-  <a class="card" href="{{ url_for('web.food_detail', food_id=f.food_id) }}">
-    <div class="card-head">
-      <h3>{{ f.name|highlight(filters.keyword) }}</h3>
-      {% if f.avg_rating %}
-      <span class="rating">★ {{ '%.1f'|format(f.avg_rating) }}</span>
-      {% else %}
-      <span class="rating empty">暂无评分</span>
-      {% endif %}
-    </div>
-    <p class="price">¥{{ '%.0f'|format(f.price_min) }} - ¥{{ '%.0f'|format(f.price_max) }}</p>
-    <div class="card-tags">
-      {% for t in f.tags %}<span class="pill">{{ t }}</span>{% endfor %}
-    </div>
-    {% if f.distance is not none %}
-    <p class="distance">{{ '%.0f'|format(f.distance) }} 米</p>
-    {% endif %}
-  </a>
+  {{ food_card(f, keyword=filters.keyword) }}
   {% endfor %}
 </div>
-{% else %}
-<p class="empty">没有找到符合条件的美食，试试放宽筛选条件。</p>
-{% endif %}
 
 {% if total_pages > 1 %}
-<nav class="pagination">
+<nav class="pagination" aria-label="分页">
   {% if page > 1 %}
   <a href="{{ url_for('web.index') }}?page={{ page - 1 }}{% if preserved_all %}&{{ preserved_all }}{% endif %}">上一页</a>
   {% else %}
@@ -118,7 +134,16 @@
 </nav>
 {% endif %}
 
-<div id="recommend-modal" class="modal hidden" role="dialog" aria-modal="true">
+{% else %}
+<div class="box empty">
+  {{ icon('bowl', 46) }}
+  <h2>没有找到符合条件的美食</h2>
+  <p>换个关键词，或减少筛选条件再试一次。</p>
+  <a class="btn outline" href="{{ url_for('web.index') }}">放宽筛选条件</a>
+</div>
+{% endif %}
+
+<div id="recommend-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="今天吃什么">
   <div class="modal-card">
     <button type="button" class="modal-close" aria-label="关闭">×</button>
     <p class="modal-kicker">今天吃这个</p>
@@ -129,5 +154,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/recommend.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/recommend.js') }}"></script>
 {% endblock %}

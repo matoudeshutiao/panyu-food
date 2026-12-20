@@ -1,45 +1,71 @@
+{% from 'ui.html' import icon with context %}
+{% set cur = active|default('') %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}番禺食光{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="theme-color" content="#b4532a">
+  <title>{% block title %}番禺食光{% endblock %} · 番禺食光</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/food.css') }}">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand-block">
-        <a class="brand" href="{{ url_for('web.index') }}">番禺食光</a>
-        <span class="subtitle">暨大番禺校区 · 校园美食推荐</span>
-      </div>
-      <nav class="user-nav">
-        {% if current_user %}
-        <span class="welcome">你好，{{ current_user.username }}</span>
-        <a href="{{ url_for('web.favorites') }}">我的收藏</a>
-        <a href="{{ url_for('web.my_comments') }}">我的评论</a>
-        <a href="{{ url_for('web.history') }}">浏览历史</a>
-        <a href="{{ url_for('web.settings') }}">偏好设置</a>
-        {% if current_user.role == 1 %}
-        <a href="{{ url_for('web.admin_home') }}">管理后台</a>
-        {% endif %}
-        <a href="{{ url_for('web.logout') }}">退出</a>
-        {% else %}
-        <a href="{{ url_for('web.login_page') }}">登录</a>
-        <a class="primary" href="{{ url_for('web.register_page') }}">注册</a>
+  <header class="top">
+    <div class="wrap navline">
+      <a class="brand" href="{{ url_for('web.index') }}">
+        <img width="40" height="40" alt="" src="{{ url_for('static', filename='img/favicon.svg') }}">番禺食光
+      </a>
+      <nav aria-label="主导航">
+        <a href="{{ url_for('web.index') }}" {% if cur == 'index' %}class="active" aria-current="page"{% endif %}>首页</a>
+        <a href="{{ url_for('web.index') }}#recommend">今天吃什么</a>
+        <a href="{{ url_for('web.favorites') }}" {% if cur == 'favorites' %}class="active" aria-current="page"{% endif %}>我的收藏</a>
+        <a href="{{ url_for('web.my_comments') }}" {% if cur == 'my_comments' %}class="active" aria-current="page"{% endif %}>我的评论</a>
+        <a href="{{ url_for('web.history') }}" {% if cur == 'history' %}class="active" aria-current="page"{% endif %}>浏览历史</a>
+        <a href="{{ url_for('web.settings') }}" {% if cur == 'settings' %}class="active" aria-current="page"{% endif %}>偏好设置</a>
+        {% if current_user and current_user.role == 1 %}
+        <a href="{{ url_for('web.admin_home') }}" {% if cur == 'admin' %}class="active" aria-current="page"{% endif %}>管理后台</a>
         {% endif %}
       </nav>
+      <div class="account">
+        {% if current_user %}
+        <details class="dropdown">
+          <summary>
+            <span class="avatar">{{ current_user.username[:1]|upper }}</span>
+            <span class="name">{{ current_user.username }}</span>
+            {{ icon('down', 15) }}
+          </summary>
+          <div class="popover">
+            <a href="{{ url_for('web.favorites') }}">我的收藏</a>
+            <a href="{{ url_for('web.my_comments') }}">我的评论</a>
+            <a href="{{ url_for('web.history') }}">浏览历史</a>
+            <a href="{{ url_for('web.settings') }}">偏好设置</a>
+            {% if current_user.role == 1 %}
+            <a href="{{ url_for('web.admin_home') }}">管理后台</a>
+            {% endif %}
+            <a href="{{ url_for('web.logout') }}">退出登录</a>
+          </div>
+        </details>
+        {% else %}
+        <a class="register" href="{{ url_for('web.register_page') }}">注册</a>
+        <a href="{{ url_for('web.login_page') }}" class="btn login-link">{{ icon('user', 16) }}登录</a>
+        {% endif %}
+      </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="wrap">
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="site-footer">
-    <div class="container">软件工程课程设计 · 美食模块</div>
+  <footer class="wrap">
+    <span>番禺食光 · 校园美食推荐</span>
+    <span>软件工程课程设计</span>
   </footer>
 
+  <script defer src="{{ url_for('static', filename='js/site.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
