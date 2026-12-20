@@ -1,34 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420">
-  <!-- 低对比暖色餐具插画：大碗面、蒸汽、筷子与小碟 -->
-  <g fill="none" stroke="#b4532a" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="430" cy="360" rx="250" ry="26" stroke-opacity=".16" stroke-width="10"/>
-    <circle cx="430" cy="250" r="168" stroke-opacity=".10" stroke-width="3"/>
-    <circle cx="430" cy="250" r="150" stroke-opacity=".16" stroke-width="2" stroke-dasharray="2 9"/>
-    <path d="M290 244h280c0 78-60 118-140 118S290 322 290 244z" fill="#fffdf7" fill-opacity=".55" stroke-opacity=".42" stroke-width="5"/>
-    <path d="M300 262c24 34 66 54 130 54s106-20 130-54" stroke-opacity=".18" stroke-width="3"/>
-    <path d="M322 244c14-52 54-80 108-80s94 28 108 80z" fill="#f7e9d3" fill-opacity=".7" stroke-opacity=".32" stroke-width="4"/>
-    <path d="M356 236c16-14 34-14 50 0s34 14 50 0 34-14 46-2" stroke="#c79a3c" stroke-opacity=".45" stroke-width="4"/>
-    <path d="M372 218c14-12 28-12 42 0s28 12 42 0 28-12 40-2" stroke="#c79a3c" stroke-opacity=".32" stroke-width="3.5"/>
-    <path d="M540 122l70 122M562 116l68 122" stroke-opacity=".36" stroke-width="4"/>
-    <path d="M380 138c-10-16 10-24 0-40M410 130c-10-16 10-24 0-40M440 138c-10-16 10-24 0-40" stroke-opacity=".22" stroke-width="4"/>
-    <!-- 小碟与小杯 -->
-    <g transform="translate(664 268)">
-      <ellipse cx="34" cy="66" rx="56" ry="9" stroke-opacity=".14" stroke-width="6"/>
-      <path d="M6 38h56c0 18-12 28-28 28S6 56 6 38z" fill="#fffdf7" fill-opacity=".5" stroke-opacity=".3" stroke-width="3.5"/>
-      <path d="M16 38c3-10 9-15 18-15s15 5 18 15" stroke-opacity=".22" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <!-- 首页 Hero 装饰插画：一碗热面、小菜碟与茶杯，低对比暖色线稿 -->
+  <defs>
+    <linearGradient id="bw-fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".14" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".3" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="bw-mask">
+      <rect width="640" height="400" fill="url(#bw-fade)"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#bw-mask)">
+    <!-- 柔和底衬 -->
+    <circle cx="430" cy="234" r="142" fill="#fffdf7" fill-opacity=".34"/>
+    <circle cx="430" cy="234" r="128" fill="none" stroke="#c79a3c" stroke-opacity=".22" stroke-width="2" stroke-dasharray="2 10"/>
+    <circle cx="430" cy="234" r="106" fill="none" stroke="#b4532a" stroke-opacity=".08" stroke-width="2"/>
+
+    <!-- 主碗 -->
+    <g fill="none" stroke="#b4532a" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="430" cy="336" rx="148" ry="15" fill="#7a3d17" fill-opacity=".08" stroke="none"/>
+      <!-- 碗身 -->
+      <path d="M312 236h236c0 56-40 96-118 96s-118-40-118-96z" fill="#fffdf7" fill-opacity=".62" stroke-opacity=".42" stroke-width="5"/>
+      <path d="M330 262c14 32 46 54 100 54s86-22 100-54" stroke-opacity=".18" stroke-width="3"/>
+      <path d="M316 236c10 10 32 14 114 14s104-4 114-14" stroke-opacity=".3" stroke-width="4"/>
+      <!-- 面条与汤面 -->
+      <path d="M340 230c14-44 46-66 90-66s76 22 90 66z" fill="#f7e9d3" fill-opacity=".75" stroke-opacity=".34" stroke-width="4"/>
+      <path d="M356 212c14-12 30-12 46 0s32 12 46 0 30-12 44-2" stroke="#c79a3c" stroke-opacity=".55" stroke-width="4"/>
+      <path d="M368 196c12-10 26-10 40 0s28 10 40 0 24-10 34-2" stroke="#c79a3c" stroke-opacity=".4" stroke-width="3.4"/>
+      <!-- 溏心蛋 -->
+      <circle cx="466" cy="200" r="18" fill="#fff8e8" fill-opacity=".9" stroke="#c79a3c" stroke-opacity=".5" stroke-width="3.4"/>
+      <circle cx="466" cy="200" r="7" fill="#e8a13a" fill-opacity=".75" stroke="none"/>
+      <!-- 蒸汽 -->
+      <path d="M392 176c-8-13 8-19 0-32M430 166c-8-13 8-19 0-32M468 176c-8-13 8-19 0-32" stroke-opacity=".26" stroke-width="4.2"/>
+      <!-- 筷子 -->
+      <path d="M498 116l64 122M518 110l62 122" stroke-opacity=".36" stroke-width="4.6"/>
     </g>
-    <g transform="translate(120 252)">
-      <rect x="14" y="18" width="52" height="58" rx="10" fill="#fffdf7" fill-opacity=".5" stroke-opacity=".3" stroke-width="3.5"/>
-      <path d="M40 18v-12M40 6c8 0 12 6 10 12" stroke-opacity=".3" stroke-width="3.5"/>
-      <path d="M26 42h28M26 54h28" stroke-opacity=".18" stroke-width="3"/>
+
+    <!-- 小菜碟 -->
+    <g transform="translate(206 286)" fill="none" stroke="#b4532a" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="56" cy="44" rx="52" ry="9" fill="#7a3d17" fill-opacity=".07" stroke="none"/>
+      <ellipse cx="56" cy="30" rx="48" ry="12" fill="#fffdf7" fill-opacity=".62" stroke-opacity=".38" stroke-width="4"/>
+      <path d="M36 24c2-14 10-20 20-20s18 6 20 20" fill="#f7e3c2" fill-opacity=".8" stroke-opacity=".36" stroke-width="3.6"/>
+      <path d="M46 14c4-3 8-3 12 0" stroke-opacity=".26" stroke-width="3"/>
+      <ellipse cx="56" cy="18" rx="16" ry="7" fill="#fffdf7" fill-opacity=".5" stroke="none"/>
     </g>
-  </g>
-  <!-- 金色菱形与星点 -->
-  <g fill="#c79a3c" fill-opacity=".5">
-    <path d="M648 104l6 10-6 10-6-10z"/>
-    <path d="M186 152l4 7-4 7-4-7z" fill-opacity=".3"/>
-    <circle cx="704" cy="176" r="3" fill-opacity=".35"/>
-    <circle cx="134" cy="212" r="2.4" fill-opacity=".3"/>
-    <circle cx="600" cy="70" r="2.4" fill-opacity=".3"/>
+
+    <!-- 茶杯 -->
+    <g transform="translate(560 264)" fill="none" stroke="#2f7d5b" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="26" cy="58" rx="30" ry="6" fill="#2f7d5b" fill-opacity=".07" stroke="none"/>
+      <path d="M6 20h40v24c0 9-8 14-20 14S6 53 6 44z" fill="#fffdf7" fill-opacity=".66" stroke-opacity=".42" stroke-width="4"/>
+      <path d="M46 26c8 0 12 5 12 11s-5 10-12 10" stroke-opacity=".4" stroke-width="3.6"/>
+      <path d="M26 20v-6" stroke-opacity=".3" stroke-width="3.4"/>
+      <path d="M16 10c-4-6 4-9 0-15M32 10c-4-6 4-9 0-15" stroke-opacity=".22" stroke-width="3.4"/>
+    </g>
+
+    <!-- 金色点缀 -->
+    <g fill="#c79a3c">
+      <path d="M574 104l5 8-5 8-5-8z" fill-opacity=".45"/>
+      <path d="M340 138l3.4 6-3.4 6-3.4-6z" fill-opacity=".3"/>
+      <circle cx="252" cy="170" r="3" fill-opacity=".28"/>
+      <circle cx="606" cy="164" r="2.6" fill-opacity=".26"/>
+      <circle cx="548" cy="62" r="2.2" fill-opacity=".22"/>
+    </g>
   </g>
 </svg>
