@@ -157,7 +157,7 @@
   <div class="identity">
     <h1>我的食光</h1>
     <div><strong>{{ current_user.username if current_user else '访客' }}</strong> · {{ '管理员' if current_user and current_user.role == 1 else '学生' }}</div>
-    <small>读者编号 {{ '%06d'|format(current_user.user_id) if current_user else '------' }}</small>
+    <small>用户编号 {{ '%06d'|format(current_user.user_id) if current_user else '------' }}</small>
   </div>
   <div class="shelf-links" role="navigation" aria-label="个人中心">
     <a href="{{ url_for('web.favorites') }}" {% if active == 'favorites' %}aria-current="page"{% endif %}>{{ icon('heart', 16) }}我的收藏</a>
