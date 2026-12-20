@@ -20,20 +20,3 @@ document.querySelectorAll('[data-tabbar]').forEach(function (bar) {
   });
   show(buttons[0].dataset.tab);
 });
-
-// 导航里的「今天吃什么」：跳到首页 #recommend 时自动打开推荐弹窗
-function openRecommendFromHash() {
-  if (location.hash !== '#recommend') {
-    return;
-  }
-  var button = document.getElementById('recommend-btn');
-  if (button) {
-    button.click();
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-}
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', openRecommendFromHash);
-} else {
-  openRecommendFromHash();
-}
