@@ -105,6 +105,17 @@ class AdminViewsTest(unittest.TestCase):
         self.assertIn("评分排行", html)
         self.assertIn("用户管理", html)
 
+    def test_admin_food_search(self):
+        self._login("admin")
+        html = self.client.get("/admin?q=测试").get_data(as_text=True)
+        self.assertIn("测试拉面", html)
+
+        html = self.client.get("/admin?q=不存在").get_data(as_text=True)
+        self.assertIn("没有找到符合条件的菜品", html)
+
+        html = self.client.get("/admin?status=1").get_data(as_text=True)
+        self.assertNotIn("没有找到符合条件的菜品", html)
+
     def test_admin_toggle_food(self):
         self._login("admin")
         resp = self.client.post(f"/admin/foods/{self.food_id}/toggle")

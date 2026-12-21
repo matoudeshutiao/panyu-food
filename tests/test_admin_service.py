@@ -98,6 +98,17 @@ class AdminServiceTest(unittest.TestCase):
         self.assertEqual(statuses["下架面食"], 0)
         self.assertEqual(foods[0]["category"], "面食")
 
+    def test_list_foods_filter_keyword_and_status(self):
+        self.assertEqual(
+            [food["name"] for food in self.service.list_foods(keyword="牛肉")],
+            ["牛肉粿条"],
+        )
+        self.assertEqual(
+            [food["name"] for food in self.service.list_foods(status="0")],
+            ["下架面食"],
+        )
+        self.assertEqual(self.service.list_foods(keyword="不存在"), [])
+
     def test_toggle_food_status(self):
         self.service.toggle_food(self.online.food_id)
         self.assertEqual(self.service.list_foods()[0]["status"], 0)

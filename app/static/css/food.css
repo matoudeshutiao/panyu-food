@@ -1091,3 +1091,9 @@ table.table .row-actions { display: flex; align-items: center; gap: 10px; flex-w
 @media print {
   .ai-fab, .ai-panel { display: none !important; }
 }
+
+/* 管理端美食筛选行 */
+.admin-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.admin-filter .input { width: auto; margin-top: 0; min-width: 180px; }
+.admin-filter select.input { min-width: 120px; }
+.admin-filter .muted { font-size: 13px; }

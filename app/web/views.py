@@ -353,11 +353,15 @@ def admin_home():
         return response
 
     service = _build_admin_service()
+    food_q = (request.args.get("q") or "").strip()
+    food_status = request.args.get("status") or ""
     return render_template(
         "admin.html",
         overview=service.overview(),
         charts=service.charts(),
-        foods=service.list_foods(),
+        foods=service.list_foods(keyword=food_q or None, status=food_status or None),
+        food_q=food_q,
+        food_status=food_status,
         users=service.list_users(),
         comments=service.list_comments(),
         message=request.args.get("message"),

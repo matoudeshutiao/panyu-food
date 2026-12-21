@@ -42,19 +42,27 @@ class AdminService:
             ),
         }
 
-    def list_foods(self):
-        """全部美食（含下架），供管理表格展示。"""
-        return [
-            {
-                "food_id": food.food_id,
-                "name": food.name,
-                "category": food.category.name if food.category else "—",
-                "price_min": float(food.price_min),
-                "price_max": float(food.price_max),
-                "status": food.status,
-            }
-            for food in self.food_repo.find_all_admin()
-        ]
+    def list_foods(self, keyword=None, status=None):
+        """美食列表（含下架），支持按菜名关键词与上架状态筛选。"""
+        keyword = (keyword or "").strip().lower()
+        target_status = str(status) if status not in (None, "") else None
+        result = []
+        for food in self.food_repo.find_all_admin():
+            if keyword and keyword not in food.name.lower():
+                continue
+            if target_status is not None and str(food.status) != target_status:
+                continue
+            result.append(
+                {
+                    "food_id": food.food_id,
+                    "name": food.name,
+                    "category": food.category.name if food.category else "—",
+                    "price_min": float(food.price_min),
+                    "price_max": float(food.price_max),
+                    "status": food.status,
+                }
+            )
+        return result
 
     def toggle_food(self, food_id):
         """上架 / 下架切换。"""
