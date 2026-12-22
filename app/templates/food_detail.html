@@ -139,4 +139,15 @@
   </div>
 </section>
 {% endif %}
+
+{% if same_shop %}
+<section class="related" aria-labelledby="same-shop-title">
+  <h2 id="same-shop-title">同商家其他菜品</h2>
+  <div class="grid four">
+    {% for f in same_shop %}
+    {{ food_card(f) }}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

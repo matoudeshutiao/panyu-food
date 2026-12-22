@@ -227,6 +227,7 @@ def food_detail(food_id):
     )
 
     related = _build_food_service().list_related(food_id)
+    same_shop = _build_food_service().list_same_merchant(food_id)
 
     # 详情页评论每页 5 条
     comment_page = _positive_int("comment_page") or 1
@@ -240,6 +241,7 @@ def food_detail(food_id):
         comment_page=comment_page,
         comment_total_pages=comment_total_pages,
         related=related,
+        same_shop=same_shop,
         my_rating=my_rating,
         is_favorite=is_favorite,
         message=request.args.get("message"),

@@ -102,6 +102,32 @@ class FoodService:
             for item in candidates[:limit]
         ]
 
+    def list_same_merchant(self, food_id, limit=4):
+        """同商家其他菜品：按位置里的商家名匹配，平均分高的在前。"""
+        food = self.food_repo.find_by_id(food_id)
+        if food is None or food.status != 1 or not food.location:
+            return []
+
+        merchant = food.location.split("·")[-1].strip()
+        candidates = [
+            item
+            for item in self.food_repo.find_all_admin()
+            if item.status == 1
+            and item.food_id != food.food_id
+            and item.location
+            and item.location.split("·")[-1].strip() == merchant
+        ]
+        score_map = self.rating_repo.avg_scores_for(
+            [item.food_id for item in candidates]
+        )
+        candidates.sort(
+            key=lambda item: (-score_map.get(item.food_id, 0.0), item.food_id)
+        )
+        return [
+            self._to_summary(item, score_map.get(item.food_id, 0.0))
+            for item in candidates[:limit]
+        ]
+
     def list_categories(self):
         """返回全部分类。"""
         return [

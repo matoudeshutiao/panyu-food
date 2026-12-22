@@ -178,6 +178,19 @@ class FoodServiceTest(unittest.TestCase):
     def test_list_related_offline_returns_empty(self):
         self.assertEqual(self.service.list_related(self.food_ids[4]), [])
 
+    def test_list_same_merchant(self):
+        """同商家其他菜品：排除自身与下架菜品。"""
+        for idx in (0, 1, 4):
+            food = self.session.get(Food, self.food_ids[idx])
+            food.location = "春晖园 · 测试档口"
+        self.session.commit()
+
+        result = self.service.list_same_merchant(self.food_ids[0])
+        self.assertEqual([item["name"] for item in result], ["重庆小面"])
+
+    def test_list_same_merchant_without_location(self):
+        self.assertEqual(self.service.list_same_merchant(self.food_ids[2]), [])
+
     def test_list_categories_and_tags(self):
         """分类与标签接口返回完整数据。"""
         self.assertEqual(len(self.service.list_categories()), 3)
