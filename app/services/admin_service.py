@@ -296,21 +296,33 @@ class AdminService:
             )
         return rows
 
-    def list_comments(self):
-        """全部评论（含已隐藏），附带用户名与菜品名。"""
-        return [
-            {
-                "comment_id": comment.comment_id,
-                "username": username,
-                "food_name": food_name,
-                "content": comment.content,
-                "status": comment.status,
-                "created_at": comment.created_at.strftime("%Y-%m-%d %H:%M")
-                if comment.created_at
-                else None,
-            }
-            for comment, username, food_name in self.comment_repo.list_all()
-        ]
+    def list_comments(self, keyword=None, status=None):
+        """评论列表（含已隐藏），支持按内容/用户/菜品关键词与状态筛选。"""
+        keyword = (keyword or "").strip().lower()
+        target_status = str(status) if status not in (None, "") else None
+        result = []
+        for comment, username, food_name in self.comment_repo.list_all():
+            if keyword and not (
+                keyword in comment.content.lower()
+                or keyword in (username or "").lower()
+                or keyword in (food_name or "").lower()
+            ):
+                continue
+            if target_status is not None and str(comment.status) != target_status:
+                continue
+            result.append(
+                {
+                    "comment_id": comment.comment_id,
+                    "username": username,
+                    "food_name": food_name,
+                    "content": comment.content,
+                    "status": comment.status,
+                    "created_at": comment.created_at.strftime("%Y-%m-%d %H:%M")
+                    if comment.created_at
+                    else None,
+                }
+            )
+        return result
 
     def set_comment_status(self, comment_id, status):
         """隐藏（0）或恢复（1）评论。"""

@@ -252,6 +252,19 @@ class AdminServiceTest(unittest.TestCase):
         self.assertEqual(statuses["好吃"], "正常")
         self.assertEqual(statuses["广告内容"], "已隐藏")
 
+    def test_list_comments_filter_keyword_and_status(self):
+        self.assertEqual(
+            [item["content"] for item in self.service.list_comments(keyword="广告")],
+            ["广告内容"],
+        )
+        self.assertEqual(
+            [item["content"] for item in self.service.list_comments(status="1")],
+            ["好吃"],
+        )
+        by_user = self.service.list_comments(keyword="alice")
+        self.assertEqual({item["content"] for item in by_user}, {"好吃", "广告内容"})
+        self.assertEqual(self.service.list_comments(keyword="不存在"), [])
+
     def test_list_comments_includes_hidden_and_names(self):
         comments = self.service.list_comments()
         self.assertEqual(len(comments), 2)

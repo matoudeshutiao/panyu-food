@@ -357,6 +357,8 @@ def admin_home():
     service = _build_admin_service()
     food_q = (request.args.get("q") or "").strip()
     food_status = request.args.get("status") or ""
+    comment_q = (request.args.get("cq") or "").strip()
+    comment_status = request.args.get("cstatus") or ""
     return render_template(
         "admin.html",
         overview=service.overview(),
@@ -364,8 +366,12 @@ def admin_home():
         foods=service.list_foods(keyword=food_q or None, status=food_status or None),
         food_q=food_q,
         food_status=food_status,
+        comment_q=comment_q,
+        comment_status=comment_status,
         users=service.list_users(),
-        comments=service.list_comments(),
+        comments=service.list_comments(
+            keyword=comment_q or None, status=comment_status or None
+        ),
         message=request.args.get("message"),
         error=request.args.get("error"),
     )
