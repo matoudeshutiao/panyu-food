@@ -127,6 +127,13 @@ class AdminViewsTest(unittest.TestCase):
         html = self.client.get("/admin?cstatus=1").get_data(as_text=True)
         self.assertIn("测试评论", html)
 
+    def test_admin_user_search(self):
+        self._login("admin")
+        html = self.client.get("/admin?uq=student").get_data(as_text=True)
+        self.assertIn("student", html)
+        html = self.client.get("/admin?uq=不存在").get_data(as_text=True)
+        self.assertIn("没有找到符合条件的用户", html)
+
     def test_admin_toggle_food(self):
         self._login("admin")
         resp = self.client.post(f"/admin/foods/{self.food_id}/toggle")

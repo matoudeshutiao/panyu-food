@@ -203,6 +203,11 @@ class AdminServiceTest(unittest.TestCase):
             self.service.update_food(9999, self._food_data())
         self.assertEqual(ctx.exception.code, 4004)
 
+    def test_list_users_filter_keyword_and_role(self):
+        self.assertEqual([u["username"] for u in self.service.list_users(keyword="ali")], ["alice"])
+        self.assertEqual([u["username"] for u in self.service.list_users(role="1")], ["admin"])
+        self.assertEqual(self.service.list_users(keyword="不存在"), [])
+
     def test_toggle_user_status(self):
         result = self.service.toggle_user_status(self.alice.user_id)
         self.assertEqual(result["status"], 0)

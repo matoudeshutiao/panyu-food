@@ -195,18 +195,26 @@ class AdminService:
         except (TypeError, ValueError):
             raise AdminError(4002, f"{label}必须是数字")
 
-    def list_users(self):
-        """全部用户，管理端用户列表用。"""
-        return [
-            {
-                "user_id": user.user_id,
-                "username": user.username,
-                "email": user.email or "",
-                "role": user.role,
-                "status": user.status,
-            }
-            for user in self.user_repo.find_all()
-        ]
+    def list_users(self, keyword=None, role=None):
+        """用户列表，支持按用户名/邮箱关键词与角色筛选。"""
+        keyword = (keyword or "").strip().lower()
+        target_role = str(role) if role not in (None, "") else None
+        result = []
+        for user in self.user_repo.find_all():
+            if keyword and keyword not in (user.username or "").lower() and keyword not in (user.email or "").lower():
+                continue
+            if target_role is not None and str(user.role) != target_role:
+                continue
+            result.append(
+                {
+                    "user_id": user.user_id,
+                    "username": user.username,
+                    "email": user.email or "",
+                    "role": user.role,
+                    "status": user.status,
+                }
+            )
+        return result
 
     def toggle_user_status(self, user_id):
         """禁用 / 启用普通用户；管理员账号不允许禁用。"""

@@ -105,6 +105,17 @@
 
 <section class="tab-panel" id="tab-users" role="tabpanel">
   <h2 class="section-head">用户管理</h2>
+  <form class="admin-filter" method="get" action="{{ url_for('web.admin_home') }}">
+    <input class="input" type="text" name="uq" value="{{ user_q }}" placeholder="搜索用户名 / 邮箱" aria-label="搜索用户">
+    <select class="input" name="urole" aria-label="角色">
+      <option value="">全部角色</option>
+      <option value="1" {% if user_role == '1' %}selected{% endif %}>管理员</option>
+      <option value="0" {% if user_role == '0' %}selected{% endif %}>学生</option>
+    </select>
+    <button class="btn small" type="submit">查询</button>
+    {% if user_q or user_role %}<a class="link-btn accent" href="{{ url_for('web.admin_home') }}">清空</a>{% endif %}
+    <span class="muted">共 {{ users|length }} 人</span>
+  </form>
   <div class="box table-wrap">
     <table class="table">
       <thead>
@@ -126,6 +137,8 @@
             {% else %}—{% endif %}
           </td>
         </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-inline">没有找到符合条件的用户</td></tr>
         {% endfor %}
       </tbody>
     </table>
